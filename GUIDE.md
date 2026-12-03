@@ -177,6 +177,10 @@ omarchy launch screensaver force
 
 Tu peux aussi passer par le menu **System → Screensaver**. N'importe quelle touche ou mouvement de souris l'arrête.
 
+### Où il s'affiche (ventilateurs)
+
+Omarchy ouvre l'économiseur sur un bureau spécial, dessiné par-dessus le bureau normal : Hyprland recomposait alors tout le bureau en dessous à chacune des 120 images par seconde (carte graphique ~65 % occupée, ventilateurs à fond). Avec cet élément, l'économiseur passe dès son ouverture sur le **bureau 90** (91 pour un deuxième écran…), où il ne coûte plus que ~25 %, et tu reviens sur ton bureau quand il se ferme.
+
 ### Changer son texte et ses polices
 
 L'élément `screensaver` montre ton texte en ASCII art, une police différente à chaque effet.

@@ -22,6 +22,7 @@ HYPR_FEATURES=(
   "rounded-corners|rounded_corners|Slightly rounded corners (8 px), followed by the Omarchy shell"
   "no-middle-paste|no_middle_paste|3-finger click/tap never pastes, whatever keys are held"
   "whichport|whichport_window|whichport opens as a floating window"
+  "screensaver|screensaver_workspace|Screensaver on a normal workspace: Omarchy's special one made Hyprland redraw the desktop under it every frame"
 )
 
 detect_touchscreen() {

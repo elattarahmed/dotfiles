@@ -1,10 +1,22 @@
 # dotfiles
 
-Une config [Omarchy](https://omarchy.org/) (Arch Linux + Hyprland) prête à copier : un seul script la pose sur n'importe quelle machine Omarchy. Chaque élément s'active ou se désactive séparément, raccourcis clavier compris.
+Ma configuration [Omarchy](https://omarchy.org/) (Arch Linux + Hyprland), prête à poser sur n'importe quelle machine Omarchy avec **un seul script**. Chaque fonctionnalité s'active ou se désactive séparément, depuis un menu.
+
+**En bref, ce que ça apporte :**
+
+- ⌨️ **Les réflexes du Mac** : Alt fait office de Cmd (Alt+C/V, Alt+←/→…), le zoom à trois doigts, le défilement naturel.
+- 🐚 **Un terminal confortable** : zsh avec suggestions, sélection au clavier comme dans un éditeur, barres de progression pour `cp`, `mv` et `rm`, Ghostty avec onglets.
+- 🧭 **Une barre enrichie** : centre de contrôle (Wi-Fi, Bluetooth, AirPods, son, luminosité), tableau de bord avec calendrier et météo, historique du presse-papiers, Pomodoro, indicateur micro/caméra.
+- 🔒 **Veille et session** : économiseur personnalisé, mot de passe au retour, écran noir à 15 min, et **tes fenêtres rouvertes à leur place** au démarrage suivant.
+- 🛠️ **Le développement** : plusieurs comptes GitHub sans se tromper d'identité, Rust, assembleur, Neovim en français et anglais.
+
+> 📖 **Tutoriel pas à pas** (thèmes, fond d'écran, comptes GitHub, économiseur, écran de démarrage…) : [GUIDE.md](GUIDE.md), ou la commande `dotfiles-guide` une fois installé.
+
+---
 
 ## Installation
 
-Sur une machine où Omarchy est déjà installé :
+Sur une machine où **Omarchy est déjà installé** :
 
 ```bash
 git clone https://github.com/elattarahmed/dotfiles
@@ -12,226 +24,337 @@ cd dotfiles
 ./install.sh
 ```
 
-Un menu liste tous les éléments. Ceux par défaut sont déjà cochés : **x** (ou **Tab**) coche ou décoche, **Ctrl+A** coche tout, **Entrée** valide. La barre d'espace ne fait rien dans ce menu. Le script demande ton mot de passe sudo quand il installe des paquets. À la fin, il affiche ce qui reste à faire de ton côté, par exemple se déconnecter pour passer à zsh, ou ajouter une clé SSH sur GitHub, puis comment personnaliser le reste.
+1. **Un menu s'ouvre** avec toutes les fonctionnalités ; celles recommandées sont déjà cochées.
+   **x** (ou **Tab**) coche ou décoche, **Ctrl+A** coche tout, **Entrée** valide, **Échap** quitte sans rien installer. La barre d'espace ne fait rien.
+2. **Le script installe** ce que tu as coché. Il demande ton mot de passe sudo quand il en a besoin (paquets, réglages système), et pose quelques questions selon les choix : texte de l'économiseur, comptes GitHub…
+3. **À la fin**, il récapitule ce qui reste à faire de ton côté (par exemple se déconnecter une fois, ou coller une clé SSH sur GitHub) et comment personnaliser le reste.
 
-**Tutoriel complet** (thème de Neovim, comptes GitHub, fond d'écran et thèmes HyDE, écran de déverrouillage du disque, économiseur d'écran) : [GUIDE.md](GUIDE.md), ou la commande `dotfiles-guide` une fois installé (`dotfiles-guide plymouth` pour une seule partie).
+Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.local/state/dotfiles/backups/<date>/`. Relancer le script ne refait que ce qui a changé.
 
-Chaque fichier remplacé est d'abord sauvegardé dans `~/.local/state/dotfiles/backups/<date>/`. Relancer le script ne change que ce qui a changé dans le dépôt.
+---
 
-## Ce que ça contient
+## Les fonctionnalités
 
-| Élément | Par défaut | Ce que ça fait |
-|---|---|---|
-| `hyde-themes` | ✓ | la commande `hyde-theme`, qui convertit les thèmes de la [galerie HyDE](https://github.com/HyDE-Project/hyde-gallery) (70 thèmes) en thèmes Omarchy : `hyde-theme preview` pour les voir tous dans le navigateur (captures, couleurs, palette des thèmes installés), `hyde-theme list` pour la liste, `hyde-theme install "Bad Blood" --set` pour en installer un et l'appliquer, `hyde-theme remove …` pour le retirer. Seul le dossier du thème est téléchargé ; sa palette de terminal devient le `colors.toml` d'Omarchy (qui en déduit terminal, barre, btop, Neovim…), ses fonds d'écran et l'aperçu de la galerie suivent. Les thèmes s'appellent `hyde-…` pour ne pas remplacer ceux d'Omarchy. Ceux listés dans `HYDE_THEMES` (`modules/theme/module.sh`) s'installent avec le dépôt |
-| `theme` | ✓ | thème HyDE **Obsidian Purple**, converti depuis la [galerie HyDE](https://github.com/HyDE-Project/hyde-gallery) par `hyde-theme` (installé même sans `hyde-themes`), avec ses propres fonds d'écran. [Black_arch](https://github.com/ankur311sudo/black_arch) (avec un fond d'écran en plus, dans `modules/theme/backgrounds/`) et [Hermarchy](https://github.com/archer-clawbot/omarchy-hermarchy-theme) sont installés aussi, à choisir dans le menu des thèmes. Pour un autre thème par défaut : `THEME_NAME` en haut de `modules/theme/module.sh` |
-| `browser-brave` | ✓ | Brave comme navigateur par défaut (installé s'il manque) : un lien s'ouvre dans un nouvel onglet du Brave déjà ouvert |
-| `zsh` | ✓ | zsh comme shell par défaut, suggestions grisées (→ pour accepter), coloration syntaxique, alias et fonctions d'Omarchy |
-| `zsh-p10k` | ✓ | prompt Powerlevel10k. Au premier lancement, son assistant teste les icônes que ton terminal sait afficher et te fait choisir ton style (`p10k configure` pour le refaire). Décoché : le prompt starship d'Omarchy |
-| `zsh-p10k-style` | | reprend tel quel le style de prompt du dépôt (`modules/zsh/p10k.zsh`) au lieu de l'assistant ; il faut une police Nerd Font |
-| `zsh-line-keys` | ✓ | Ctrl/Alt + Effacer/Suppr, Alt + ←/→/↑/↓ |
-| `zsh-selection` | ✓ | sélection au clavier dans zsh, comme dans un éditeur |
-| `zsh-progress` | ✓ | `cp`, `mv` et `rm` affichent deux barres de progression : la totale et celle de l'élément en cours ([advcpmv](https://github.com/jarun/advcpmv) depuis l'AUR pour `cp`/`mv`, `advrm` du dépôt pour `rm`, installé dans `/usr/local/bin` : demande le mot de passe sudo). `rm` passe la main au vrai `rm` pour `-i`, `-I`, `-v` et les fichiers protégés en écriture, donc ses questions restent les mêmes. Seulement dans le terminal : les scripts gardent les commandes normales |
-| `zsh-root` | | même shell et même config pour root |
-| `ghostty` | ✓ | Ghostty comme terminal par défaut |
-| `ghostty-font` | ✓ | texte du terminal en taille 11 au lieu de 9 (Ctrl+= / Ctrl+- / Ctrl+0 changent la taille d'une fenêtre) |
-| `ghostty-tabs` | ✓ | onglets avec Alt+T / Alt+W |
-| `resize-mode` | ✓ | Super+R puis flèches : redimensionne la fenêtre active comme en tirant son coin bas-droit (Maj = plus vite), Échap pour finir. Dans la barre, « RESIZE » s'allume pendant le mode ; un clic l'active ou le quitte, la molette élargit ou rétrécit la fenêtre |
-| `workspace-keys` | ✓ | Super+Ctrl+←/→ pour changer de workspace |
-| `macos-keys` | ✓ | Alt joue le rôle de Cmd sur Mac |
-| `natural-scroll` | ✓ | défilement naturel au pavé tactile, comme sur Mac (le contenu suit les doigts), et plus lent (0.25 au lieu de 0.4) |
-| `touchscreen-off` | ✓ | écran tactile désactivé (son nom est détecté avec `hyprctl devices`) |
-| `caps-lock` | ✓ | Verr. Maj redevient un vrai Verr. Maj (é → É, ç → Ç…) ; la touche Compose passe sur Ctrl droit |
-| `gestures` | ✓ | glisser à 3 doigts ←/→ pour changer de workspace |
-| `zoom` | ✓ | zoom de l'écran façon macOS au pavé tactile. Pendant le verrouillage et l'économiseur d'écran, le zoom revient à la normale, puis se remet au retour (service `zoom-lock-guard`) |
-| `workspace-animation` | ✓ | les workspaces glissent au lieu d'apparaître d'un coup |
-| `rounded-corners` | ✓ | coins légèrement arrondis (8 px au lieu de 0) : les fenêtres, et comme le shell d'Omarchy suit l'arrondi de Hyprland, aussi les panneaux de la barre, les menus, les fenêtres polkit et sudo, l'écran de verrouillage. La valeur est `ROUNDING` en haut de `~/.config/hypr/dotfiles/rounded_corners.lua` |
-| `no-middle-paste` | ✓ | le clic ou le tap à 3 doigts du pavé tactile (clic du milieu) ne colle jamais, même avec Maj, Ctrl, Alt ou Super tenu, et même dans Ghostty : il n'arrive plus du tout aux applications. Avec `zoom`, il ne sert qu'au zoom. Le bouton du milieu d'une vraie souris garde son rôle (ouvrir un lien dans un onglet) |
-| `screensaver` | ✓ | l'économiseur affiche ton texte au lieu du logo Omarchy, dessiné dans huit polices ASCII qui tournent, une par effet. Le script demande le texte ; `screensaver-text` le change ensuite (voir plus bas) ; il s'affiche sur le bureau 90 au lieu du bureau spécial d'Omarchy, sous lequel Hyprland redessinait tout le bureau à chaque image (carte graphique ~65 % → ~25 %, ventilateurs calmes) |
-| `idle-lock` | ✓ | veille : l'économiseur démarre après 5 min d'inactivité, et en revenant (une touche, la souris) l'écran de verrouillage demande le mot de passe au lieu du bureau (service `screensaver-lock`). À 15 min, la session se verrouille et l'écran s'éteint. Délais : `IDLE_SCREENSAVER` et `IDLE_BLANK` dans `modules/idle/module.sh`, écrits dans `~/.config/omarchy/shell.json` |
-| `session-restore` | ✓ | à la connexion, les fenêtres et applications ouvertes avant l'extinction reviennent, chacune sur son bureau et à sa place (position et taille si flottante, plein écran), et les fenêtres Ghostty avec tous leurs onglets dans leur dossier (`nvim`, `lazygit`… relancés). Service `dotfiles-session` (`dotfiles-session show` pour voir ce qui sera rouvert, `clear` pour sauter la prochaine fois). Voir le guide, partie 8 |
-| `plymouth` | ✓ | écran de démarrage (celui du mot de passe du disque) aux couleurs Matte Black. Demande le mot de passe sudo |
-| `sudo-notify` | ✓ | notification quand sudo attend ton mot de passe ou ton empreinte dans un terminal (elle dit si le lecteur d'empreinte est utilisable) ; un clic amène au terminal. Seulement quand sudo demande vraiment, pas en SSH. Une ligne `pam_exec` facultative en haut de `/etc/pam.d/sudo` lance un script copié dans `/usr/local/lib/dotfiles` (appartient à root : jamais un lien vers le dépôt). Demande le mot de passe sudo |
-| `sudo-prompt` | | une petite fenêtre au style de celle de polkit quand `sudo` attend dans un terminal : « Touche le capteur d'empreinte », puis « Tape ton mot de passe dans le terminal » si l'empreinte n'a pas suffi, puis ✓ Autorisé (ou ✕ Refusé), avec la commande demandée au-dessus. Elle ne prend jamais le clavier (le mot de passe se tape toujours dans le terminal) ; un clic dessus ramène au terminal. Trois lignes `optional` dans `/etc/pam.d/sudo` lancent un script root copié dans `/usr/local/lib/dotfiles` ; elles ne peuvent pas faire échouer sudo. Remplace la notification de `sudo-notify`. Demande le mot de passe sudo |
-| `clipboard` | ✓ | historique du presse-papiers avec épingles, façon Maccy, et son bouton dans la barre |
-| `screenshot-keys` | ✓ | Super+Maj+S fait une capture d'écran, comme Impr écran (qui marche toujours). Le raccourci Google Maps d'Omarchy qui était dessus est retiré |
-| `emojis` | ✓ | sélecteur d'émojis (Ctrl+Alt+Espace) où l'émoji sélectionné a une bordure claire, bien visible sur un thème sombre |
-| `scale-button` | ✓ | bouton dans la barre avec l'échelle de l'écran (125 %…) : molette vers le haut ou clic gauche pour agrandir, vers le bas ou clic droit pour réduire. La valeur est gardée après un redémarrage |
-| `sysstats` | ✓ | RAM, CPU ou température dans la barre |
-| `airpods` | ✓ | [AirPods dans la barre](https://github.com/SotoAugusto/omarchy-airpods) : batterie de chaque écouteur et du boîtier, réduction de bruit / transparence, détection d'oreille. Installe le démon `airpods-tui-bin` (AUR), met le DeviceID Apple dans `/etc/bluetooth/main.conf` (demande le mot de passe sudo) puis il faut réappairer les AirPods une fois. Le plugin reste un clone git : `omarchy plugin update` le met à jour |
-| `whichport` | | [whichport](https://github.com/elattarahmed/whichport) : les serveurs de dev qui tournent, dans la barre |
-| `bar-layout` | ✓ | barre transparente, langue du clavier avant l'horloge, icônes d'applis après le réseau |
-| `control-center` | ✓ | **Gestionnaire** : une icône de réglages juste après la batterie (avec son coupé, Bluetooth, VPN ou Wi-Fi coupé d'un coup d'œil ; le réseau, lui, est montré par l'IP) et, au survol ou au clic, une carte façon Centre de contrôle de macOS : des tuiles-icônes (Wi-Fi, Bluetooth, VPN, redimensionner), une section **Connecté** (le réseau et les appareils connectés, en cartes colorées), des curseurs son (et sortie), micro (et entrée) et luminosité — l'icône de volume d'Omarchy quitte donc la barre —, puis les listes repliées. Elle gère tout elle-même : Wi-Fi (activer, réseaux par signal, clic pour se connecter / déconnecter, mot de passe demandé sur place pour un nouveau réseau), Bluetooth (activer, appareils avec leur batterie, connecter / déconnecter, rechercher et associer), AirPods (batterie gauche / droite / boîtier, réduction de bruit / transparence / adaptatif / désactivé), VPN, luminosité, échelle et redimensionnement de la fenêtre. Et **Applications** : les icônes des applis (Discord, VLC…) toujours visibles à côté des agents, sans tiroir (clic : l'appli, clic droit : son menu). Remplace les icônes réseau / Bluetooth / écran / VPN / AirPods / échelle / redimensionnement et le tiroir d'Omarchy (les raccourcis Super+Ctrl+N / B / D n'ont plus de panneau à ouvrir) |
-| `bar-groups` | ✓ | un cadre léger autour de chaque groupe de la partie droite de la barre (plugin `dotfiles.bar-groups`, avec `control-center`). Il dessine derrière les widgets à partir de la disposition interne de la barre d'Omarchy, et ne se redessine que quand un groupe bouge ; pour l'enlever : `./install.sh --disable bar-groups` |
-| `privacy-indicator` | ✓ | comme sur macOS, un point orange (micro) ou vert (caméra) dans la barre tant qu'une appli les utilise ; l'infobulle donne son nom. Le micro vient des flux d'enregistrement de PipeWire (sans la sortie audio ni cava), la caméra du pilote `uvcvideo`. Rien n'apparaît le reste du temps |
-| `audio-visualizer` | ✓ | 8 barres qui bougent avec la musique, à côté du volume. Au survol (ou au clic, pour la garder ouverte), une carte : pochette, titre, artiste, album, précédent / lecture-pause / suivant, et le choix du lecteur quand il y en a plusieurs ; la molette change de morceau. `cava` (installé avec) ne tourne que pendant la lecture, pour ne pas user la batterie ; sans lui, une note remplace les barres |
-| `pomodoro` | ✓ | minuteur Pomodoro à côté de l'horloge : clic pour démarrer 25 min de travail (puis pause/reprise), clic droit pour arrêter, molette pour la durée. Une notification lance la pause (5 min, 15 tous les 4) puis annonce la reprise. Durées dans `~/.config/omarchy/shell.json` (`work`, `shortBreak`, `longBreak`, `longEvery`) |
-| `dashboard` | ✓ | l'horloge au centre de la barre (avec le compte à rebours du pomodoro quand il tourne) ; au survol, ou au clic pour le garder ouvert, un tableau de bord descend : **Aperçu** (calendrier du mois, météo et 3 jours via wttr.in, fuseaux horaires, et une bande pomodoro avec démarrer / pause / passer / arrêter et la durée ; l'heure n'est que dans la barre) **Raccourcis** (des tuiles-icônes, leur nom au survol, remplies quand actives, lues et changées par les commandes d'Omarchy ; sudo affiche son temps restant ; couper le pavé tactile demande confirmation, Super+Ctrl+Alt+I le réactive : ne pas déranger, veilleuse, rester éveillé, sudo sans mot de passe, animations, espaces entre fenêtres, pavé tactile, capture d'écran, enregistrement, texte de l'écran (OCR), QR code, pipette, rappels, fond d'écran suivant, économiseur, verrouiller : les commandes d'Omarchy) et **Performances** (processeur, mémoire, température, batterie avec sa consommation en watts, disque, réseau, chacun avec sa courbe). Les données ne sont relevées que tableau de bord ouvert. Les modes actifs (ne pas déranger, sudo…) s'affichent aussi en petit après l'heure dans la barre. Il remplace dans la barre l'horloge, la météo, les fuseaux, ces raccourcis et `pomodoro` ; clic droit sur l'horloge : démarrer / mettre en pause le pomodoro. Villes, ville de la météo, format et durées : `cities`, `location`, `format`, `work`… dans `~/.config/omarchy/shell.json` |
-| `interstellar-bar` | ✓ | le rice waybar « Interstellar » sur la barre d'Omarchy : ses couleurs (fond bleu nuit à 92 %, texte crème, bordures cyan, rouge d'alerte) pour la barre, ses popups et les notifications seulement, le thème reste le même (`~/.config/omarchy/shell.toml`). Ajoute le titre de la fenêtre active et trois modules : VPN (rouge sans VPN) et l'IP publique, avec au survol le pays et l'IP locale (api.ipify.org et ipapi.co, toutes les 5 min ou dès que le réseau change) ; un clic copie l'IP publique, un clic droit la locale. La barre devient opaque, même avec `bar-layout` |
-| `no-fcitx` | ✓ | désactive fcitx5 : sinon, dans Ghostty, Maj+flèches affiche un C ou un D au lieu de sélectionner. Les accents à touche morte (^ ¨) et la touche Compose sont gérés par les applis elles-mêmes |
-| `ligatures` | ✓ | AltGr+O tape œ (AltGr+Maj+O : Œ) au lieu de ø, comme sur la disposition française « oss » ; AltGr+A tape déjà æ (AltGr+Maj+A : Æ). Le reste du clavier ne change pas, et ø reste possible avec Compose (Ctrl droit) puis / puis o. C'est une option de disposition (`dotfiles:oe`, dans `~/.config/xkb`) que Hyprland ajoute à `kb_options` : toutes les applis l'ont tout de suite, sans être relancées |
-| `lockscreen-layout` | ✓ | avec fcitx5 seulement : le mot de passe de l'écran de verrouillage se tape dans la même disposition que la session (sinon c'est du QWERTY). Ignoré avec `no-fcitx` |
-| `lockscreen-info` | | écran de verrouillage avec l'heure en grand et la date au-dessus du mot de passe, la batterie en haut à droite (rouge sous 15 %) et, si un lecteur joue, le titre, l'artiste et la pochette en bas. C'est un clone du plugin `omarchy.lock` refait à chaque `./install.sh` depuis celui d'Omarchy : seul l'affichage change (`LockExtras.qml`), le verrouillage, le mot de passe et l'empreinte restent ceux d'Omarchy. Aperçu sans verrouiller : `omarchy-shell lock preview` (un clic le ferme). Relancer `./install.sh lockscreen-info` après une mise à jour d'Omarchy |
-| `neovim-spell` | ✓ | correcteur orthographique de Neovim en français et en anglais |
-| `neovim-neotree` | ✓ | explorateur de fichiers neo-tree dans Neovim (extra LazyVim) |
-| `neovim-themes` | ✓ | thème de Neovim choisi à part de celui d'Omarchy, et gardé : `<leader>uC` (Espace, u, Maj+C) ou `:Theme` ouvre la liste avec aperçu en direct, Entrée garde le thème, `:Theme omarchy` revient au thème Omarchy. Le thème VS Code (`vscode`) est ajouté à la liste |
-| `neovim-insert-keys` | ✓ | en mode insertion, Ctrl et Alt + flèches déplacent le curseur et Ctrl et Alt + Effacer/Suppr effacent comme dans un navigateur, avec les mêmes touches que zsh (voir plus bas) |
-| `apps` | ✓ | applications en terminal : `tree` (arborescence d'un dossier), `glow` (Markdown mis en forme), `pacseek` (chercher et installer des paquets, AUR compris) |
-| `rust` | ✓ | Rust stable par rustup (`omarchy install dev-env rust`) avec clippy, rustfmt, rust-analyzer, rust-src et la doc hors ligne (`rustup doc --std`), [Rustlings](https://github.com/rust-lang/rustlings), et l'extra Rust de LazyVim (rustaceanvim, crates.nvim, débogueur codelldb installé par Mason au premier lancement) |
-| `asm` | ✓ | Assembleur x86-64 pour la roadmap ESGI : NASM, gdb + pwndbg, binutils (objdump/readelf), strace et ltrace. Le dépôt `asm-roadmap` lui-même se crée avec `init-asm-roadmap.sh` dans le dossier ESGI |
-| `git-ssh` | ✓ | plusieurs comptes GitHub sur la même machine (voir plus bas) |
-| `ssh-server` | | serveur SSH pour te connecter depuis un autre ordinateur ; le pare-feu n'ouvre le port 22 qu'au réseau local |
-| `display-scale` | | échelle de l'écran (le script demande la valeur). Le bouton `scale-button` permet ensuite de la changer depuis la barre |
-| `power-profile` | ✓ | profil d'énergie `balanced` (power-profiles-daemon) : un profil resté sur `performance` garde le processeur à ses fréquences maximales, même sur batterie. Le processeur monte quand même en fréquence quand il y a du travail. Pour changer : `powerprofilesctl set power-saver`, ou le menu Omarchy |
-| `builtin-mic` | ✓ | Framework 13 AMD Ryzen AI 300 : le vrai micro intégré devient le micro par défaut, devant la prise jack vide et les AirPods, donc l'enregistrement d'écran l'utilise et le switch de confidentialité le coupe. Le « Digital Microphone » est une carte fantôme du firmware (signal plat) : l'UCM est coupé pour la carte Realtek ALC285, dont l'entrée analogique est le micro. Volume gardé à 30 % (il sature au-dessus de 45 %). Le noyau 7.2.15-1 ne démarre pas ce micro : redémarrer sur une version plus récente. Installé seulement sur ce modèle |
-| `adaptive-refresh` | | **Framework Laptop 13 AMD** : Hz adaptatifs (VRR) sur l'écran intégré. Il tourne à 120 Hz quand quelque chose bouge et descend vers 34–48 Hz sinon, ce qui économise la batterie. Super+Ctrl+Alt+H ouvre `hz`, qui affiche les Hz réels sans les faire monter (il lit le compteur de rafraîchissements du noyau au lieu de dessiner). Le curseur passe en logiciel (sinon il rame avec le VRR) et le paramètre noyau `amdgpu.dcdebugmask=0x610` coupe le Panel Self Refresh / Panel Replay, sans quoi l'écran tombe sous 1 FPS et peut figer. Demande le mot de passe sudo et un redémarrage (voir `dotfiles-guide framework`) |
-| `touchpad-reset` | | pavé tactile qui croit qu'un doigt est resté posé (bouger fait défiler, défiler zoome…) : Super+Ctrl+Alt+P le réinitialise, et il l'est aussi après chaque sortie de veille. Le pilote i2c-hid du pavé est détaché puis rattaché par un script root fixe (`/usr/local/lib/dotfiles/touchpad-rebind`), qu'une règle sudoers te laisse lancer sans mot de passe ; sans elle, le raccourci éteint et rallume le pavé dans Hyprland. Demande le mot de passe sudo |
-| `typing-guard` | | le curseur ne bouge plus pendant la frappe, jusqu'à 0,8 s après la dernière touche : une paume qui frôle le pavé ne le déplace plus. Le blocage de libinput ne dure que 0,2 à 0,5 s et ignore les paumes déjà posées, et ce pavé ne mesure ni la pression ni la taille des contacts. Le pavé n'est jamais éteint : son accélération passe à zéro le temps de la frappe. Le tap (toucher léger) est coupé pendant ce temps aussi : un effleurement de paume ne clique plus, donc Neovim ou un éditeur ne déplace plus le curseur de texte au milieu d'une phrase. Le clic appuyé (enfoncer le pavé) passe toujours, et Ctrl + clic ou Maj + clic aussi. Ctrl, Maj, Alt, AltGr et Super ne déclenchent rien et rendent le mouvement tout de suite ; les raccourcis (Ctrl+C…) non plus. Délai : `GUARD_MS` dans `~/.config/hypr/dotfiles/typing_guard.lua` |
+✓ = coché par défaut dans le menu. Le nom entre `accents graves` est celui à utiliser avec `./install.sh` (voir [Choisir ses éléments](#choisir-ses-éléments)).
 
-`./install.sh --list` affiche la même liste.
+### 🐚 Le terminal : zsh et Ghostty
 
-## Les raccourcis
+| Élément | ✓ | Ce que ça fait, comment s'en servir |
+|---|:-:|---|
+| `zsh` | ✓ | zsh devient ton shell. Les **suggestions grisées** viennent de ton historique : **→** pour les accepter. Coloration des commandes, alias et fonctions d'Omarchy. |
+| `zsh-p10k` | ✓ | Le prompt **Powerlevel10k**. Au premier lancement, un assistant te fait choisir son style ; `p10k configure` pour le refaire. Décoché : le prompt d'origine d'Omarchy. |
+| `zsh-p10k-style` | ✓ | Reprend tel quel le style de prompt du dépôt, sans passer par l'assistant. Il faut une police avec icônes (Nerd Font). |
+| `zsh-line-keys` | ✓ | **Ctrl+Effacer** efface un mot, **Alt+Effacer** toute la ligne avant le curseur, **Alt+←/→** saute en début/fin de ligne. |
+| `zsh-selection` | ✓ | **Sélectionne au clavier** comme dans un éditeur : **Maj+flèches**. Taper remplace la sélection. **Alt+A** tout sélectionner, **Alt+C** copier, **Alt+X** couper. |
+| `zsh-progress` | ✓ | `cp`, `mv` et `rm` affichent **deux barres de progression** : le total et l'élément en cours. |
+| `zsh-root` | ✓ | La même config pour root (`sudo -i`). |
+| `ghostty` | ✓ | **Ghostty** devient le terminal par défaut. |
+| `ghostty-font` | ✓ | Texte en taille 11 au lieu de 9. **Ctrl+=** / **Ctrl+-** / **Ctrl+0** changent la taille d'une fenêtre. |
+| `ghostty-tabs` | ✓ | **Alt+T** ouvre un onglet, **Alt+W** le ferme. |
 
-**Partout (`macos-keys`)** : Alt est à la place de Cmd sur un clavier Mac.
+<details>
+<summary>Comment ça marche</summary>
+
+- Les barres de `cp` et `mv` viennent d'[advcpmv](https://github.com/jarun/advcpmv) (AUR). Celles de `rm` viennent d'`advrm`, un outil du dépôt installé dans `/usr/local/bin` (avec sudo) pour que `sudo rm` le trouve aussi. Pour `-i`, `-I`, `-v` et les fichiers protégés en écriture, c'est le vrai `rm` qui travaille : ses questions de sécurité restent les mêmes.
+- Tout ça ne s'applique qu'au terminal : les scripts gardent les commandes normales.
+- Tes ajouts personnels vont dans `~/.zshrc.local`, que le script ne touche jamais.
+</details>
+
+### ⌨️ Clavier et raccourcis
+
+| Élément | ✓ | Ce que ça fait, comment s'en servir |
+|---|:-:|---|
+| `macos-keys` | | **Alt fait office de Cmd** du Mac : Alt+C/V/X, Alt+Z, Alt+T/W, Alt+←/→… (liste complète dans l'[aide-mémoire](#aide-mémoire-des-raccourcis)). Dans un terminal, les touches Alt passent telles quelles et Ctrl+C arrête toujours la commande. |
+| `workspace-keys` | | **Super+Ctrl+←/→** : bureau précédent / suivant. |
+| `resize-mode` | | **Super+R**, puis les flèches redimensionnent la fenêtre (Maj = plus vite), **Échap** pour finir. « RESIZE » s'allume dans la barre pendant ce temps. |
+| `caps-lock` | ✓ | **Verr. Maj** tape enfin les majuscules accentuées (É, È, Ç, À, Ù). La touche **Compose** est sur **Ctrl droit**. |
+| `ligatures` | ✓ | **AltGr+O → œ**, **AltGr+A → æ** (avec Maj : Œ, Æ). |
+| `no-fcitx` | ✓ | Retire fcitx5, qui faisait écrire « C » ou « D » au lieu de sélectionner avec Maj+flèches dans Ghostty. Les accents (^ ¨) marchent normalement. |
+| `screenshot-keys` | ✓ | **Super+Maj+S** fait une capture d'écran, comme Impr écran. |
+| `emojis` | ✓ | Sélecteur d'émojis : **Ctrl+Alt+Espace** (comme Ctrl+Cmd+Espace sur Mac) ou Super+Ctrl+E. |
+
+<details>
+<summary>Comment ça marche</summary>
+
+- `macos-keys` reconnaît les terminaux et les consoles distantes. Dans Ghostty, Alt+C copie la sélection et laisse zsh gérer le reste. Dans la console xterm.js de **Proxmox**, Alt+C/V copient et collent avec ton PC, et Alt+flèches vont en début/fin de ligne, que la VM tourne sous bash ou zsh. Dans noVNC, les visionneuses de VM et les bureaux à distance, les touches Alt passent telles quelles : Alt+C ne devient jamais un Ctrl+C qui couperait un programme dans la VM.
+- `ligatures` est une option de disposition clavier (`dotfiles:oe`, dans `~/.config/xkb`). Hyprland ne la voit qu'à son démarrage : **déconnecte-toi une fois** après l'installation. ø reste possible avec Compose, puis /, puis o.
+</details>
+
+### 🖐️ Pavé tactile et écran
+
+| Élément | ✓ | Ce que ça fait, comment s'en servir |
+|---|:-:|---|
+| `gestures` | ✓ | **Glisser à 3 doigts ←/→** : change de bureau. |
+| `zoom` | ✓ | **Zoom façon Mac** : clic à 3 doigts, puis glisser à 3 doigts ↑/↓. **Double clic à 3 doigts** : vue normale ↔ dernier zoom. Le zoom revient à la normale pendant le verrouillage, puis se remet. |
+| `no-middle-paste` | ✓ | Le clic ou le tap à 3 doigts **ne colle jamais** de texte par accident ; il ne sert qu'au zoom. Le bouton du milieu d'une vraie souris garde son rôle. |
+| `natural-scroll` | | **Défilement naturel**, comme sur Mac (le contenu suit les doigts), et plus lent. |
+| `typing-guard` | | **Pendant que tu tapes** (et 0,8 s après), le pointeur ne bouge plus et un effleurement ne clique plus : ta paume ne déplace plus le curseur au milieu d'une phrase. Un vrai clic appuyé passe toujours. |
+| `touchpad-reset` | | Le pavé croit qu'un doigt est resté posé (bouger fait défiler…) ? **Super+Ctrl+Alt+P** le remet d'aplomb. C'est aussi fait automatiquement après chaque veille. |
+| `touchscreen-off` | ✓ | Désactive l'écran tactile. |
+| `display-scale` | ✓ | Demande l'échelle de l'écran (125 %…) à l'installation. |
+| `rounded-corners` | ✓ | Coins légèrement arrondis (8 px) partout : fenêtres, barre, menus, verrouillage. |
+| `workspace-animation` | ✓ | Les bureaux glissent au lieu d'apparaître d'un coup. |
+
+<details>
+<summary>Comment ça marche</summary>
+
+- `no-middle-paste` capte le clic du milieu du pavé quelles que soient les touches tenues, et Ghostty ignore en plus le clic du milieu.
+- `typing-guard` ne coupe jamais le pavé : il met son accélération à zéro et désactive le tap le temps de la frappe. Ctrl, Maj, Alt, AltGr et Super ne déclenchent rien et rendent la main tout de suite. Délai : `GUARD_MS` dans `~/.config/hypr/dotfiles/typing_guard.lua`.
+- `touchpad-reset` détache puis rattache le pilote du pavé par un script root fixe (`/usr/local/lib/dotfiles/touchpad-rebind`), qu'une règle sudoers te laisse lancer sans mot de passe.
+- Arrondi des coins : `ROUNDING` dans `~/.config/hypr/dotfiles/rounded_corners.lua`.
+</details>
+
+### 🧭 La barre
+
+| Élément | ✓ | Ce que ça fait, comment s'en servir |
+|---|:-:|---|
+| `control-center` | ✓ | **Centre de contrôle** façon macOS, à côté de la batterie : Wi-Fi, Bluetooth, AirPods, VPN, son, micro, luminosité, échelle. Survole ou clique l'icône. Les icônes de tes applis (Discord, VLC…) restent toujours visibles. |
+| `dashboard` | ✓ | **Survole l'horloge** : calendrier, météo, fuseaux horaires, Pomodoro, raccourcis (ne pas déranger, veilleuse, capture…) et performances de la machine. Clique pour le garder ouvert. |
+| `pomodoro` | ✓ | Minuteur **25 min / 5 min** : clic pour démarrer ou mettre en pause, clic droit pour arrêter, molette pour la durée. Une notification t'annonce les pauses. |
+| `clipboard` | ✓ | **Historique du presse-papiers** avec épingles : **Alt+Maj+V**. Aussi pour la sortie d'une commande : `ls \| wl-copy`. |
+| `sysstats` | ✓ | RAM, processeur ou température ; un clic passe de l'un à l'autre. |
+| `scale-button` | ✓ | Taille de l'affichage : molette ou clic pour agrandir ou réduire. |
+| `airpods` | ✓ | **Batterie** de chaque écouteur et du boîtier, **réduction de bruit**, détection d'oreille. |
+| `privacy-indicator` | ✓ | Un **point orange** quand une appli utilise le micro, **vert** pour la caméra, comme sur macOS. Survole-le pour savoir laquelle. |
+| `audio-visualizer` | ✓ | Des barres qui **bougent avec la musique**. Survole-les pour voir le morceau, la pochette et les commandes de lecture. |
+| `whichport` | ✓ | Les **serveurs de dev** qui tournent et leurs ports. |
+| `bar-groups` | ✓ | Un cadre léger autour de chaque groupe d'icônes. |
+| `bar-layout` | ✓ | Barre transparente, langue du clavier avant l'horloge, icônes d'applis après le réseau. |
+| `interstellar-bar` | ✓ | Les couleurs **Interstellar** pour la barre et les notifications, le titre de la fenêtre active, le VPN et ton IP (clic : copier l'IP publique, clic droit : l'IP locale). |
+
+<details>
+<summary>Comment ça marche</summary>
+
+- `control-center` remplace les icônes réseau, Bluetooth, écran, VPN, AirPods et le tiroir d'Omarchy (Super+Ctrl+N / B / D n'ouvrent donc plus de panneau). Il gère tout lui-même : connexion Wi-Fi avec mot de passe sur place, appairage Bluetooth, modes des AirPods.
+- `dashboard` ne relève ses données que quand il est ouvert. Villes, ville de la météo (wttr.in), format de l'heure et durées du Pomodoro : `cities`, `location`, `format`, `work`… dans `~/.config/omarchy/shell.json`. **Super+Ctrl+Alt+I** réactive le pavé tactile s'il a été coupé depuis ses raccourcis.
+- `clipboard` est une copie améliorée du gestionnaire d'Omarchy. Désactiver l'élément perd les épingles, mais le script sauvegarde l'historique avant.
+- `airpods` installe le démon `airpods-tui-bin` (AUR) et ajoute l'identifiant Apple au Bluetooth (sudo). Il faut **réappairer les AirPods une fois** après l'installation. Le plugin ([omarchy-airpods](https://github.com/SotoAugusto/omarchy-airpods)) se met à jour avec `omarchy plugin update`.
+- `privacy-indicator` lit les flux d'enregistrement de PipeWire et le pilote de la caméra ; rien n'apparaît le reste du temps.
+- `audio-visualizer` utilise `cava`, qui ne tourne que pendant la lecture.
+- `interstellar-bar` interroge api.ipify.org et ipapi.co toutes les 5 min, ou dès que le réseau change. La barre devient opaque.
+- [whichport](https://github.com/elattarahmed/whichport) est compilé depuis GitHub.
+</details>
+
+### 🔒 Veille, verrouillage et session
+
+| Élément | ✓ | Ce que ça fait, comment s'en servir |
+|---|:-:|---|
+| `idle-lock` | ✓ | Sans activité : **économiseur à 5 min**, puis **mot de passe** dès que tu reviens ; à **15 min**, verrouillage et **écran noir**. |
+| `screensaver` | ✓ | L'économiseur affiche **ton texte** en grandes lettres ASCII, dans huit styles qui tournent. Change-le avec `screensaver-text set "Ton texte"`. |
+| `session-restore` | ✓ | Au démarrage suivant, **tes fenêtres reviennent** sur leur bureau et à leur place, et tes onglets Ghostty dans leur dossier (avec `nvim`, `lazygit`… relancés). `dotfiles-session show` pour voir ce qui sera rouvert. |
+| `lockscreen-info` | ✓ | Écran de verrouillage avec **grande heure**, date, batterie et **musique en cours**. Aperçu sans verrouiller : `omarchy-shell lock preview`. |
+| `lockscreen-layout` | ✓ | Le mot de passe du verrouillage se tape dans la même disposition clavier que la session (utile seulement avec fcitx5). |
+| `sudo-prompt` | ✓ | Quand `sudo` attend, une **petite fenêtre** t'indique quoi faire : toucher le capteur d'empreinte, ou taper ton mot de passe dans le terminal. Un clic dessus te ramène au terminal. |
+| `sudo-notify` | ✓ | Une **notification** quand `sudo` attend (remplacée par la fenêtre de `sudo-prompt` si les deux sont cochés). |
+| `plymouth` | | L'**écran de démarrage**, celui du mot de passe du disque, aux couleurs Matte Black. |
+| `power-profile` | ✓ | Profil d'énergie **équilibré** plutôt que « performance », pour la batterie. |
+
+<details>
+<summary>Comment ça marche</summary>
+
+- **Veille :** Omarchy ferme l'économiseur quand il verrouille, et rien ne peut s'afficher par-dessus l'écran de verrouillage. Le service `screensaver-lock` verrouille donc dès que l'économiseur se ferme. Un économiseur lancé à la main (menu System → Screensaver) ne verrouille pas. Délais : `IDLE_SCREENSAVER` et `IDLE_BLANK` dans `modules/idle/module.sh`.
+- **Économiseur :** il s'affiche sur le bureau 90 et non sur le bureau spécial d'Omarchy, sous lequel Hyprland redessinait tout le bureau à chaque image (carte graphique ~65 % → ~25 %, ventilateurs calmes). Tes réglages (texte, polices) sont dans `~/.config/dotfiles/screensaver.conf`, jamais dans le dépôt. Voir [plus bas](#léconomiseur-décran) pour toutes les commandes.
+- **Session :** le service `dotfiles-session` garde un instantané à jour pendant que tu travailles et le gèle dès que la session se termine (Omarchy ferme toutes les fenêtres avant d'éteindre). Après une coupure de courant, c'est le dernier instantané qui revient. `dotfiles-session clear` saute la prochaine réouverture. Les VM QEMU ne sont pas rouvertes. Détails : guide, partie 8.
+- **sudo-prompt / sudo-notify** ajoutent des lignes `optional` dans `/etc/pam.d/sudo`, qui lancent un script root copié dans `/usr/local/lib/dotfiles`. Elles ne peuvent pas faire échouer sudo.
+- **lockscreen-info** est un clone du verrouillage d'Omarchy : seul l'affichage change, le mot de passe et l'empreinte restent les siens. Relance `./install.sh lockscreen-info` après une mise à jour d'Omarchy.
+</details>
+
+### 🎨 Apparence et navigateur
+
+| Élément | ✓ | Ce que ça fait, comment s'en servir |
+|---|:-:|---|
+| `hyde-themes` | ✓ | La commande `hyde-theme` transforme les **70 thèmes de la [galerie HyDE](https://github.com/HyDE-Project/hyde-gallery)** en thèmes Omarchy, fonds d'écran compris : `hyde-theme preview` pour les voir, `hyde-theme install "Bad Blood" --set` pour en appliquer un. |
+| `theme` | | Le thème **Obsidian Purple** (HyDE). Black_arch et Hermarchy sont installés aussi : choisis avec **Super+Ctrl+T**. |
+| `browser-brave` | | **Brave** devient le navigateur par défaut ; les liens s'ouvrent dans le Brave déjà ouvert. |
+
+<details>
+<summary>Comment ça marche</summary>
+
+- `hyde-theme` télécharge seulement le dossier du thème. Sa palette devient le `colors.toml` d'Omarchy, qui en déduit le terminal, la barre, Neovim… Les thèmes s'appellent `hyde-…` pour ne pas remplacer ceux d'Omarchy. Ceux listés dans `HYDE_THEMES` (`modules/theme/module.sh`) s'installent avec le dépôt.
+- Thème appliqué par défaut : `THEME_NAME` dans `modules/theme/module.sh`.
+- Fond d'écran : **Super+Ctrl+Espace**. Tout est expliqué dans le guide, partie 4.
+</details>
+
+### ✍️ Neovim et applications
+
+| Élément | ✓ | Ce que ça fait, comment s'en servir |
+|---|:-:|---|
+| `neovim-themes` | ✓ | Un **thème Neovim à part** de celui d'Omarchy : `<leader>uC` ou `:Theme` (aperçu en direct, Entrée pour garder), `:Theme omarchy` pour revenir. |
+| `neovim-spell` | ✓ | **Correcteur orthographique** français et anglais. |
+| `neovim-neotree` | ✓ | **Explorateur de fichiers** neo-tree. |
+| `neovim-insert-keys` | ✓ | En mode insertion, les flèches avec Ctrl/Alt se déplacent et effacent **comme dans un navigateur** (mêmes touches que zsh). |
+| `apps` | ✓ | `tree` (arborescence d'un dossier), `glow` (lire du Markdown joliment), `pacseek` (chercher et installer des paquets). |
+
+### 🛠️ Développement et réseau
+
+| Élément | ✓ | Ce que ça fait, comment s'en servir |
+|---|:-:|---|
+| `git-ssh` | | **Plusieurs comptes GitHub** sur la même machine, chacun avec sa clé SSH. Un repo cloné avec un compte garde **toujours** la bonne identité pour ses commits. Voir [plus bas](#plusieurs-comptes-github). |
+| `rust` | | **Rust** (avec clippy, rustfmt, rust-analyzer), les exercices **Rustlings** et Rust dans Neovim. |
+| `asm` | | **Assembleur x86-64** : NASM, gdb avec pwndbg, objdump, strace, ltrace. |
+| `ssh-server` | | **Serveur SSH**, accessible seulement depuis ton réseau local. |
+
+### 💻 Spécifique au Framework Laptop 13 AMD
+
+| Élément | ✓ | Ce que ça fait, comment s'en servir |
+|---|:-:|---|
+| `builtin-mic` | | Le **vrai micro intégré** devient le micro par défaut. L'enregistrement d'écran l'utilise, et le switch de confidentialité le coupe vraiment. |
+| `adaptive-refresh` | | **Hz adaptatifs** : 120 Hz quand ça bouge, ~40 Hz sinon, pour la batterie. **Super+Ctrl+Alt+H** affiche les Hz réels. Demande un redémarrage. |
+
+<details>
+<summary>Comment ça marche</summary>
+
+- `builtin-mic` : le « Digital Microphone » que propose le système est une carte fantôme du firmware, qui n'enregistre qu'un signal plat. La règle coupe l'UCM pour la carte Realtek ALC285, dont l'entrée analogique est le vrai micro, et la place devant la prise jack et les AirPods. Le volume reste à 30 %, puisque le micro sature au-dessus de 45 %. Installé seulement sur ce modèle.
+- `adaptive-refresh` passe le curseur en logiciel (sinon il rame avec le VRR) et ajoute le paramètre noyau `amdgpu.dcdebugmask=0x610`, sans lequel l'écran peut figer. Voir `dotfiles-guide framework`.
+</details>
+
+### 📖 Toujours installé
+
+La commande **`dotfiles-guide`** affiche le tutoriel complet ; `dotfiles-guide <sujet>` en affiche une seule partie (`dotfiles-guide hyde`, `dotfiles-guide économiseur`…).
+
+---
+
+## Aide-mémoire des raccourcis
+
+**Façon Mac (`macos-keys`)** : Alt est à la place de Cmd.
 
 | Raccourci | Action |
 |---|---|
-| Alt+C / V / X | copier / coller / couper (marche aussi dans le terminal) |
+| Alt+C / V / X | copier / coller / couper |
 | Alt+A | tout sélectionner |
 | Alt+Z / Alt+Maj+Z | annuler / rétablir |
 | Alt+S / Alt+F | enregistrer / rechercher |
-| Alt+T / Alt+W / Alt+Maj+T | nouvel onglet / fermer l'onglet / rouvrir le dernier onglet fermé |
+| Alt+T / Alt+W / Alt+Maj+T | nouvel onglet / fermer l'onglet / rouvrir le dernier fermé |
 | Alt+L / Alt+R | barre d'adresse / recharger |
-| Alt+1…9 | aller à l'onglet n° (rangée des chiffres, marche en AZERTY) |
+| Alt+1…9 | aller à l'onglet n° (marche en AZERTY) |
 | Alt+← / → | début / fin de ligne |
 | Alt+↑ / ↓ | début / fin du document |
 | Alt+Effacer / Alt+Suppr | effacer jusqu'au début / à la fin de la ligne |
 | Super+Q | fermer la fenêtre (Super+W marche toujours) |
-| Ctrl+Alt+Espace | menu des émojis, comme Ctrl+Cmd+Espace sur Mac (Super+Ctrl+E marche toujours). La touche Fn seule n'est pas utilisable : sur la plupart des PC, le système ne la voit pas |
+| Ctrl+Alt+Espace | émojis |
 
-Dans un terminal, ces touches Alt arrivent telles quelles à zsh, qui a ses propres équivalents (ci-dessous). Ctrl+C y garde son rôle : arrêter la commande en cours.
-
-**Workspaces et pavé tactile**
+**Bureaux et pavé tactile**
 
 | Raccourci | Action |
 |---|---|
-| Super+Ctrl+← / → | workspace précédent / suivant (`workspace-keys`) |
-| 3 doigts ← / → | workspace précédent / suivant (`gestures`) |
-| Clic à 3 doigts, puis glisser à 3 doigts ↑ / ↓ | zoomer / dézoomer, lever les doigts termine (`zoom`) |
-| Clic à 3 doigts maintenu, puis glisser ↑ / ↓ | pareil, relâcher termine |
+| Super+Ctrl+← / → | bureau précédent / suivant (`workspace-keys`) |
+| 3 doigts ← / → | bureau précédent / suivant (`gestures`) |
+| Clic à 3 doigts, puis glisser à 3 doigts ↑ / ↓ | zoomer / dézoomer (`zoom`) |
 | Double clic à 3 doigts | vue normale ↔ dernier zoom |
-| Super+Ctrl+Alt+P | réinitialiser le pavé tactile quand il croit qu'un doigt est resté posé (`touchpad-reset`) |
+| Super+R, puis flèches | redimensionner la fenêtre (`resize-mode`) |
+| Super+Ctrl+Alt+P | remettre d'aplomb le pavé tactile (`touchpad-reset`) |
 | Super+Ctrl+Alt+I | réactiver le pavé tactile coupé (`dashboard`) |
-| Super+Ctrl+Alt+H | afficher / masquer les Hz réels de l'écran (`adaptive-refresh`) |
+| Super+Ctrl+Alt+H | afficher les Hz réels de l'écran (`adaptive-refresh`) |
+| Super+Maj+S | capture d'écran (`screenshot-keys`) |
 
 **Presse-papiers (`clipboard`)**
 
 | Raccourci | Action |
 |---|---|
-| Alt+Maj+V (ou Super+Ctrl+V) | ouvrir l'historique |
-| Entrée ou clic | remettre l'élément dans le presse-papiers (tu colles ensuite toi-même) |
-| Maj+Entrée | remettre l'élément dans le presse-papiers et le coller tout de suite |
-| Alt+P | épingler / désépingler l'élément choisi |
-| Alt+A, Alt+B… | remettre dans le presse-papiers l'élément épinglé à cette lettre |
-| Alt+1…9 | remettre dans le presse-papiers l'un des 9 derniers éléments |
+| Alt+Maj+V | ouvrir l'historique |
+| Entrée ou clic | remettre l'élément dans le presse-papiers |
+| Maj+Entrée | le remettre et le coller tout de suite |
+| Alt+P | épingler / désépingler |
+| Alt+A, Alt+B… | reprendre l'élément épinglé à cette lettre |
+| Alt+1…9 | reprendre l'un des 9 derniers éléments |
+| Suppr | supprimer l'élément |
 
-La recherche accepte plusieurs mots séparés par des espaces : un élément s'affiche s'il les contient tous, dans n'importe quel ordre, même au milieu d'un mot (`github rea` trouve `https://github.com/morluto/rea`). Les majuscules ne comptent pas.
+La recherche accepte plusieurs mots dans n'importe quel ordre (`github rea` trouve `https://github.com/morluto/rea`). Les éléments épinglés restent en haut et ne sont jamais effacés automatiquement.
 
-Les éléments épinglés restent en haut de la liste et gardent leur lettre. Désactiver `clipboard` les perd (le gestionnaire d'Omarchy ne connaît pas les épingles) : le script garde avant une copie de l'historique dans ses sauvegardes. Ils ne sont jamais effacés automatiquement, même quand on vide l'historique (Suppr les supprime un par un).
-
-**Neovim (`neovim-themes`)**
-
-| Raccourci | Action |
-|---|---|
-| `<leader>uC` ou `:Theme` | choisir le thème de Neovim, avec aperçu ; Entrée le garde, même après un changement de thème Omarchy |
-| `:Theme tokyonight` | garder ce thème directement (Tab complète les noms) |
-| `:Theme omarchy` | suivre de nouveau le thème Omarchy |
-
-**Neovim en mode insertion (`neovim-insert-keys`)**
+**Terminal (zsh et Ghostty)**
 
 | Raccourci | Action |
 |---|---|
-| Ctrl+← / → | début / fin du mot (passe à la ligne précédente / suivante) |
-| Ctrl+↑ / ↓ | paragraphe précédent / suivant (ligne vide) |
-| Alt+← | début de la ligne : d'abord après l'indentation, puis tout au début |
-| Alt+→ | fin de la ligne |
-| Alt+↑ / ↓ | début / fin du fichier |
+| → ou Fin | accepter la suggestion grisée (Ctrl+→ : un seul mot) |
 | Ctrl+Effacer / Ctrl+Suppr | effacer le mot avant / après |
-| Alt+Effacer | effacer jusqu'au début de la ligne : d'abord jusqu'à l'indentation, puis tout |
-| Alt+Suppr | effacer jusqu'à la fin de la ligne |
-
-Un mot est une suite de lettres et de chiffres (accents compris) ou une suite de ponctuation. L'effacement reste sur la ligne : en début (ou en fin) de ligne, il la colle seulement à la précédente (ou à la suivante), comme Effacer (ou Suppr). En mode normal, Ctrl+flèches redimensionne toujours les fenêtres (LazyVim).
-
-**zsh et Ghostty**
-
-| Raccourci | Action |
-|---|---|
-| → ou Fin | accepter la suggestion grisée (Ctrl+→ : seulement le mot suivant) |
-| Ctrl+Effacer / Ctrl+Suppr | effacer le mot avant / après (`zsh-line-keys`) |
 | Alt+Effacer / Alt+Suppr | effacer jusqu'au début / à la fin de la ligne |
 | Alt+← / → · Alt+↑ / ↓ | début / fin de la ligne · de toute la commande |
-| Maj (+Ctrl ou +Alt) + flèches | sélectionner par caractère, mot ou ligne (`zsh-selection`) |
-| Alt+A · Alt+C · Alt+X | tout sélectionner · copier · couper la sélection |
-| Alt+T / Alt+W | nouvel onglet / fermer l'onglet dans Ghostty (`ghostty-tabs`) |
+| Maj (+Ctrl ou +Alt) + flèches | sélectionner par caractère, mot ou ligne |
+| Alt+A · Alt+C · Alt+X | tout sélectionner · copier · couper |
+| Alt+T / Alt+W | nouvel onglet / fermer l'onglet |
 
-## Activer, désactiver
+**Neovim**
+
+| Raccourci | Action |
+|---|---|
+| `<leader>uC` ou `:Theme` | choisir le thème, avec aperçu |
+| `:Theme omarchy` | revenir au thème d'Omarchy |
+| Ctrl+← / → (insertion) | mot précédent / suivant |
+| Ctrl+↑ / ↓ (insertion) | paragraphe précédent / suivant |
+| Alt+← / → (insertion) | début / fin de ligne |
+| Alt+↑ / ↓ (insertion) | début / fin du fichier |
+| Ctrl / Alt + Effacer, Suppr (insertion) | effacer un mot / jusqu'au bout de la ligne |
+
+---
+
+## Choisir ses éléments
 
 ```bash
 ./install.sh                         # le menu, avec tes choix actuels cochés
 ./install.sh zoom sysstats           # ajouter des éléments (seulement eux sont installés)
-./install.sh --disable macos-keys    # en retirer (seulement eux)
+./install.sh --disable macos-keys    # en retirer
+./install.sh --list                  # la liste de tous les éléments et leur défaut
 ./install.sh --yes                   # tout réappliquer sans question
-./install.sh --files-only            # copier les fichiers seulement : ni paquets, ni sudo, ni session
-./install.sh --link                  # des liens vers le dépôt au lieu de copies (voir plus bas)
 ```
 
-Avec des éléments nommés (`./install.sh zoom`, `--disable …`), le script ne lance que les modules qui les concernent : le reste de ta config n'est ni réinstallé ni retouché, et il n'y a ni paquets ni sudo pour les autres éléments. Le menu, `--yes` et `--all` repassent sur tout.
+Avec des éléments nommés, le script ne touche **qu'à eux** : le reste de ta config n'est ni réinstallé ni retouché.
 
-Tes choix sont enregistrés dans `~/.config/dotfiles/selection`. Pour couper un réglage à la main, sans relancer le script :
+**Comment marchent les cases cochées par défaut ?**
+
+- Les défauts sont dans la liste `ITEMS`, en haut d'`install.sh` : chaque ligne est `nom|on|texte du menu` ou `nom|off|…`.
+- **Sur une nouvelle machine**, le menu coche exactement les éléments en `on`.
+- **Sur ta machine**, le menu coche **tes choix enregistrés** (`~/.config/dotfiles/selection`), qui passent avant les défauts : changer un défaut ne désinstalle rien chez toi. Seul un élément **nouveau** en `on` est ajouté tout seul.
+- Pour voir le menu tel qu'un nouvel utilisateur le verra, sans rien toucher : `XDG_CONFIG_HOME=$(mktemp -d) ./install.sh`, puis **Échap**.
+
+<details>
+<summary>Autres options et réglages à la main</summary>
+
+```bash
+./install.sh --all            # tout installer
+./install.sh --files-only     # copier les fichiers seulement : ni paquets, ni sudo, ni session
+./install.sh --link           # des liens vers le dépôt au lieu de copies (voir plus bas)
+./install.sh --copy           # revenir aux copies
+```
+
+Pour couper un réglage sans relancer le script :
 
 - **Hyprland :** passer la ligne à `false` dans `~/.config/hypr/dotfiles.lua`, puis `hyprctl reload`.
 - **zsh :** mettre `0` dans `~/.config/zsh/dotfiles.zsh`, puis `exec zsh`.
 - **Ghostty :** commenter la ligne `config-file` concernée à la fin de `~/.config/ghostty/config`.
 
-Le prochain `./install.sh` réécrit ces fichiers d'après tes choix enregistrés. Pour qu'un changement dure, passe par `--disable`.
+Le prochain `./install.sh` réécrit ces fichiers d'après tes choix enregistrés : pour qu'un changement dure, passe par `--disable`.
 
-## Où vont les fichiers
+Les réglages internes d'un élément sont en haut de son module, dans `modules/<élément>/module.sh` : `THEME_NAME` (thème), `PLYMOUTH_THEME` (écran de démarrage), `IDLE_SCREENSAVER` et `IDLE_BLANK` (délais de veille)…
+</details>
 
-| Dans le dépôt | Sur la machine |
-|---|---|
-| `modules/zsh/zshrc`, `p10k.zsh` | `~/.zshrc`, et `~/.p10k.zsh` seulement avec `zsh-p10k-style` (sinon un `~/.p10k.zsh` existant est gardé). Tes ajouts perso vont dans `~/.zshrc.local`, que le script ne touche jamais |
-| `modules/ghostty/*.conf` | `~/.config/ghostty/dotfiles/`, inclus depuis `~/.config/ghostty/config` |
-| `modules/hyprland/features/*.lua` | `~/.config/hypr/dotfiles/`, chargés par `~/.config/hypr/dotfiles.lua` |
-| `modules/omarchy-plugins/*`, `modules/whichport/plugin` | `~/.config/omarchy/plugins/` |
-| `modules/screensaver/` | `~/.local/bin/screensaver-text`, `screensaver-rotate` et une police complétée dans `~/.local/share/dotfiles/figlet/`. Les textes dessinés vont dans `~/.config/omarchy/branding/screensaver.d/` |
-| *(généré)* | `~/.config/fcitx5/profile`, une ligne dans `~/.config/nvim/lua/config/options.lua` |
+---
 
-## Économiseur d'écran (`screensaver`)
+## Problèmes fréquents
 
-`screensaver-text` dessine ton texte dans chaque police de la rotation, avec [figlet](http://www.figlet.org/). Le service `screensaver-rotate` montre une police par effet. Le texte et la liste des polices sont dans `~/.config/dotfiles/screensaver.conf`, sur ta machine : jamais dans le dépôt.
+**Après l'installation, quelque chose ne marche pas encore (AltGr+O, accents ^ ¨, zsh dans les autres applis…)**
+Déconnecte-toi puis reconnecte-toi une fois (Super+Échap → Logout). Certains réglages ne s'appliquent qu'à une nouvelle session ; le script te le signale dans un encadré jaune à la fin.
 
-```bash
-screensaver-text                          # texte, polices et taille de chaque rendu
-screensaver-text set "Bonjour"            # change le texte, redessine tout
-screensaver-text add Bloody "Doom"        # ajoute des polices (screensaver-text fonts pour la liste)
-screensaver-text remove 3 Basic           # retire par numéro ou par nom
-screensaver-text only "ANSI Shadow@grand" # ne garde que celles-là
-screensaver-text reset                    # les huit polices par défaut
-screensaver-text preview Doom --text "Essai"   # aperçu dans le terminal, sans rien changer
-```
+**Un élément mis en `off` dans `ITEMS` reste coché dans mon menu**
+C'est normal : ton menu montre tes choix enregistrés. Voir [Choisir ses éléments](#choisir-ses-éléments). Pour le décocher chez toi : `./install.sh --disable <élément>`.
 
-Deux modificateurs s'ajoutent au nom d'une police : `@grand` dessine des lettres deux fois plus hautes, pour les polices en blocs comme ANSI Shadow, et `@large` évite que figlet resserre les lettres. Une police plus large que l'écran est écartée. Une lettre absente de la police laisse un trou : l'outil le signale.
+**git refuse de commiter : « Please tell me who you are »**
+Le repo a été cloné sans alias de compte (`github.com`). Donne-lui un compte : `git remote set-url origin git@github-<compte>:<owner>/<repo>.git`.
 
-Les fichiers Hyprland d'Omarchy (`bindings.lua`, `input.lua`, `looknfeel.lua`…) ne sont pas modifiés, à une ligne près : `require("hypr.dotfiles")` dans `hyprland.lua`. La config de Ghostty et les options de Neovim reçoivent seulement quelques lignes à la fin. Les mises à jour d'Omarchy continuent donc de s'appliquer.
+**Le micro intégré n'enregistre rien (Framework 13 AMD)**
+Active `builtin-mic`, puis redémarre si le script te le demande : certains noyaux ne démarrent pas ce micro.
 
-## Plusieurs comptes GitHub (`git-ssh`)
+**L'économiseur ne se lance pas**
+Vérifie qu'il n'est pas désactivé : Super+Espace → Trigger → Toggle → Screensaver On. Après une modification à la main des délais dans `~/.config/omarchy/shell.json`, lance `omarchy restart shell`.
 
-Les questions arrivent dès le début, juste après le menu. Pour chaque compte, le script demande un alias (`hmd` ou `github-hmd`, c'est le même), un nom et un email, puis propose d'en ajouter un autre. Il crée :
+---
 
-- une clé SSH par compte, `~/.ssh/id_ed25519_github-<alias>` (la clé publique est affichée et copiée) ;
-- un hôte `github-<alias>` dans `~/.ssh/config` ;
-- l'identité git du compte, `~/.config/git/github-<alias>`, choisie d'après l'URL du remote.
+## Pour aller plus loin
 
-Il ne te reste qu'à coller chaque clé publique dans le bon compte GitHub (https://github.com/settings/ssh/new). Ensuite :
+### Plusieurs comptes GitHub
+
+`./install.sh git-ssh` pose ses questions dès le début : pour chaque compte, un alias (`hmd` ou `github-hmd`, c'est le même), un nom et un email. Il crée une clé SSH par compte (`~/.ssh/id_ed25519_github-<alias>`, la clé publique est affichée et copiée), un hôte `github-<alias>` dans `~/.ssh/config`, et l'identité git du compte, choisie d'après l'adresse du dépôt.
+
+Colle ensuite chaque clé publique dans le bon compte GitHub (https://github.com/settings/ssh/new), puis :
 
 ```bash
 ssh -T github-hmd                                   # → « Hi <compte> ! »
@@ -240,17 +363,39 @@ git remote set-url origin git@github-hmd:<org>/<repo>.git   # pour un repo déj�
 ./install.sh git-ssh                                # ajouter un compte
 ```
 
-Un repo cloné sans alias n'a pas d'identité : git refuse de commiter plutôt que d'en deviner une.
+### L'économiseur d'écran
 
-## Ce qui n'est pas dans le dépôt
+```bash
+screensaver-text                          # texte, polices et taille de chaque rendu
+screensaver-text set "Bonjour"            # changer le texte
+screensaver-text add Bloody "Doom"        # ajouter des polices (screensaver-text fonts pour la liste)
+screensaver-text remove 3 Basic           # en retirer, par numéro ou par nom
+screensaver-text only "ANSI Shadow@grand" # ne garder que celles-là
+screensaver-text reset                    # les huit polices par défaut
+screensaver-text preview Doom --text "Essai"   # aperçu, sans rien changer
+omarchy launch screensaver force          # le voir tout de suite
+```
 
-- **Les clés SSH privées**, jamais. Le script en génère de nouvelles sur chaque machine.
-- **Ce qui te concerne :** le texte de l'économiseur, tes noms et emails git, la connexion à `gh` (`gh auth login`).
-- **L'historique du presse-papiers**, l'historique zsh, les réglages de Chromium.
+`@grand` dessine des lettres deux fois plus hautes (pour les polices en blocs), `@large` évite que les lettres soient resserrées. Une police plus large que l'écran est écartée.
 
-## Migrer une machine déjà configurée
+### Où vont les fichiers
 
-Sur la machine où tout a été fait à la main, les mêmes réglages sont déjà écrits dans les fichiers d'Omarchy. Les installer une deuxième fois les ferait tourner en double, par exemple un Alt+V qui colle deux fois. Le script le détecte : il prévient et n'installe pas la partie Hyprland tant que ces réglages sont là. Pour passer cette machine sur le dépôt :
+| Dans le dépôt | Sur la machine |
+|---|---|
+| `modules/zsh/zshrc`, `p10k.zsh` | `~/.zshrc`, et `~/.p10k.zsh` seulement avec `zsh-p10k-style`. Tes ajouts perso : `~/.zshrc.local` |
+| `modules/ghostty/*.conf` | `~/.config/ghostty/dotfiles/`, inclus depuis `~/.config/ghostty/config` |
+| `modules/hyprland/features/*.lua` | `~/.config/hypr/dotfiles/`, chargés par `~/.config/hypr/dotfiles.lua` |
+| `modules/omarchy-plugins/*`, `modules/whichport/plugin` | `~/.config/omarchy/plugins/` |
+| `modules/screensaver/` | `~/.local/bin/screensaver-text`, `screensaver-rotate` ; les textes dessinés dans `~/.config/omarchy/branding/screensaver.d/` |
+| `modules/session/` | `~/.local/bin/dotfiles-session` et son service ; l'instantané dans `~/.local/state/dotfiles/session.json` |
+
+Les fichiers d'Omarchy ne sont pas modifiés, à une ligne près (`require("hypr.dotfiles")` dans `hyprland.lua`) : ses mises à jour continuent de s'appliquer.
+
+**Jamais dans le dépôt :** les clés SSH privées (de nouvelles sont générées sur chaque machine), le texte de l'économiseur, tes noms et emails git, la connexion à `gh` (`gh auth login`), l'historique du presse-papiers et de zsh.
+
+### Migrer une machine déjà configurée à la main
+
+Si les mêmes réglages sont déjà écrits dans les fichiers d'Omarchy, les installer une deuxième fois les ferait tourner en double (un Alt+V qui colle deux fois). Le script le détecte et n'installe pas la partie Hyprland tant qu'ils sont là. Pour passer la machine sur le dépôt :
 
 ```bash
 omarchy refresh config hypr/bindings.lua      # chaque refresh sauvegarde l'ancien fichier
@@ -259,24 +404,22 @@ omarchy refresh config hypr/looknfeel.lua
 omarchy refresh config hypr/hyprland.lua
 omarchy refresh config ghostty/config
 rm ~/.config/hypr/zoom.lua
-./install.sh --yes            # ou --link (voir plus bas)
+./install.sh --yes
 ```
 
-L'échelle de l'écran reste dans `hypr/monitors.lua`, qu'il n'y a pas besoin de toucher.
+L'échelle de l'écran reste dans `hypr/monitors.lua`. Si les Hz adaptatifs ont été réglés à la main (lignes `vrr` et `no_hardware_cursors` dans `hypr/monitors.lua`, raccourci `hz --toggle`), retire ces lignes aussi.
 
-Si les Hz adaptatifs ont été réglés à la main (lignes `vrr` et `no_hardware_cursors` dans `hypr/monitors.lua`, raccourci `hz --toggle`, règle `org.omarchy.hz`), retire ces lignes aussi. Le paramètre noyau déjà mis dans `/etc/limine-entry-tool.d/amdgpu-vrr.conf` est repris tel quel.
+### Modifier sa config directement dans le dépôt (`--link`)
 
-## Modifier sa config directement dans le dépôt (`--link`)
+Avec `./install.sh --link`, le script met des liens vers le dépôt au lieu de copies : modifier `~/.zshrc` ou `~/.config/hypr/dotfiles/zoom.lua` modifie le dépôt, il ne reste qu'à commiter. Le choix est retenu ; `./install.sh --copy` revient aux copies. Les services systemd et les fichiers générés restent copiés. Après avoir modifié un plugin de la barre : `omarchy-shell shell rescanPlugins`.
 
-Par défaut, le script copie les fichiers. Avec `./install.sh --link`, il met à la place des liens vers le dépôt : modifier `~/.config/hypr/dotfiles/zoom.lua`, `~/.zshrc` ou un plugin de la barre modifie le dépôt, et il ne reste qu'à commiter. Le choix est retenu pour les prochaines fois ; `./install.sh --copy` revient aux copies.
+### Ajouter une fonctionnalité
 
-Ce qui reste copié : les services systemd, et les fichiers que le script génère (`hypr/dotfiles.lua`, `zsh/dotfiles.zsh`, les textes de l'économiseur…). Après avoir modifié un plugin de la barre, recharge-le avec `omarchy-shell shell rescanPlugins` (`omarchy restart shell` pour le presse-papiers et les émojis, que le shell garde en mémoire).
+- **Un réglage Hyprland :** un fichier dans `modules/hyprland/features/` qui renvoie `function(settings) … end`, une ligne dans `HYPR_FEATURES` (`modules/hyprland/module.sh`) et une dans `ITEMS` (`install.sh`).
+- **Autre chose :** une fonction `module_<nom>` dans `modules/<nom>/module.sh`, ajoutée à `MODULES` et à `ITEMS` dans `install.sh`.
 
-## Garder le dépôt à jour
+Puis `./install.sh <nom>` pour l'essayer, et commite.
 
-Quand tu changes quelque chose sur ta machine, mets le changement dans le dépôt (avec `--link`, c'est déjà fait pour les fichiers existants), relance `./install.sh --yes`, puis commite. Pour un nouveau réglage :
+### Crédits
 
-- **Hyprland :** un fichier dans `modules/hyprland/features/` qui renvoie `function(settings) … end`, plus une ligne dans `HYPR_FEATURES` (`modules/hyprland/module.sh`) et dans `ITEMS` (`install.sh`).
-- **Autre chose :** une fonction `module_<nom>` dans `modules/<nom>/module.sh`, ajoutée à `MODULES` dans `install.sh`.
-
-Les plugins `dotfiles.clipboard` et `dotfiles.emojis` sont des copies modifiées du gestionnaire de presse-papiers et du sélecteur d'émojis d'Omarchy (licence MIT). Ils ne suivent donc pas les mises à jour des originaux.
+Les plugins `dotfiles.clipboard` et `dotfiles.emojis` sont des copies modifiées du gestionnaire de presse-papiers et du sélecteur d'émojis d'Omarchy (licence MIT) : ils ne suivent pas les mises à jour des originaux. Le plugin AirPods vient de [omarchy-airpods](https://github.com/SotoAugusto/omarchy-airpods).

@@ -7,7 +7,7 @@ set -euo pipefail
 DOTFILES_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 source "$DOTFILES_DIR/lib/common.sh"
 
-# id|on or off by default|menu label (no commas: gum splits its selection on them)
+# id|on or off by default|menu label (commas are fine: the menu shows them as ‚)
 ITEMS=(
   "hyde-themes|on|Thèmes de la galerie HyDE convertis pour Omarchy (commande hyde-theme)"
   "theme|off|Thème HyDE Obsidian Purple (Black_arch et Hermarchy installés aussi, à choisir dans le menu)"
@@ -189,8 +189,12 @@ menu() {
   saved=$(saved_selection)
   for item in "${ITEMS[@]}"; do
     IFS='|' read -r id _ label <<<"$item"
+    # gum takes the pre-checked labels as one comma-separated list: a comma in
+    # a label split it, and that item showed unchecked even when on. U+201A
+    # (‚) looks the same and isn't a separator.
+    label=${label//,/‚}
     labels+=("$label|$id")
-    grep -qxF -- "$id" <<<"$saved" && preselect+=("$label")
+    grep -xF -- "$id" <<<"$saved" >/dev/null && preselect+=("$label")
   done
 
   if command -v gum >/dev/null; then

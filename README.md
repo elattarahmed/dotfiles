@@ -10,6 +10,8 @@ Ma configuration [Omarchy](https://omarchy.org/) (Arch Linux + Hyprland), prête
 - 🔒 **Veille et session** : économiseur personnalisé, mot de passe au retour, écran noir à 15 min, et **tes fenêtres rouvertes à leur place** au démarrage suivant.
 - 🛠️ **Le développement** : plusieurs comptes GitHub sans se tromper d'identité, Rust, assembleur, Neovim en français et anglais.
 
+> ⌨️ **Toutes les commandes ajoutées** (`hyde-theme`, `screensaver-text`, `dotfiles-session`…) : [Les commandes](#les-commandes).
+>
 > 📖 **Tutoriel pas à pas** (thèmes, fond d'écran, comptes GitHub, économiseur, écran de démarrage…) : [GUIDE.md](GUIDE.md), ou la commande `dotfiles-guide` une fois installé.
 
 ---
@@ -284,6 +286,108 @@ La recherche accepte plusieurs mots dans n'importe quel ordre (`github rea` trou
 | Alt+← / → (insertion) | début / fin de ligne |
 | Alt+↑ / ↓ (insertion) | début / fin du fichier |
 | Ctrl / Alt + Effacer, Suppr (insertion) | effacer un mot / jusqu'au bout de la ligne |
+
+---
+
+## Les commandes
+
+Les commandes que le dépôt ajoute, à taper dans le terminal. Chacune vient avec l'élément indiqué entre parenthèses.
+
+**Le guide (toujours installé)**
+
+```bash
+dotfiles-guide                 # le tutoriel complet
+dotfiles-guide hyde            # seulement les parties qui parlent de ce mot (nvim, github, fond, plymouth, économiseur…)
+```
+
+**Thèmes HyDE (`hyde-themes`)**
+
+```bash
+hyde-theme preview             # une page dans le navigateur avec tous les thèmes : captures, couleurs, palette
+hyde-theme list                # la liste des thèmes de la galerie (--refresh pour la mettre à jour)
+hyde-theme install "Bad Blood" --set    # installer un thème et l'appliquer tout de suite
+hyde-theme install "A" "B" --missing    # en installer plusieurs, en sautant ceux déjà là
+hyde-theme installed           # les thèmes HyDE déjà convertis sur cette machine
+hyde-theme remove "Bad Blood"  # en retirer un
+```
+
+**Économiseur d'écran (`screensaver`)**
+
+```bash
+screensaver-text               # le texte actuel, les polices de la rotation et leur taille
+screensaver-text set "Bonjour" # changer le texte
+screensaver-text preview       # voir le rendu dans le terminal, sans rien changer (--text "Essai" pour essayer un texte)
+screensaver-text fonts shadow  # les polices disponibles (filtrées par un mot)
+screensaver-text add Doom      # ajouter une police · remove 3 Basic pour en retirer · only … pour ne garder que celles-là
+screensaver-text reset         # revenir aux huit polices par défaut
+omarchy launch screensaver force   # voir l'économiseur tout de suite
+```
+
+**Session (`session-restore`)**
+
+```bash
+dotfiles-session show          # ce qui sera rouvert au prochain démarrage
+dotfiles-session save          # enregistrer la session tout de suite
+dotfiles-session clear         # ne rien rouvrir au prochain démarrage (une fois)
+dotfiles-session restore       # rouvrir maintenant la session enregistrée
+dotfiles-session map           # à faire une fois : rattacher les onglets Ghostty ouverts avant l'installation (chacun s'affiche un instant)
+```
+
+**Pavé tactile (`touchpad-reset`)**
+
+```bash
+touchpad-reset                 # remettre le pavé d'aplomb (comme Super+Ctrl+Alt+P)
+touchpad-reset --soft          # version légère : Hyprland l'éteint et le rallume
+```
+
+**Écran (`adaptive-refresh`)**
+
+```bash
+hz                             # les Hz réels de l'écran en direct (Ctrl+C pour quitter)
+hz --once                      # une seule mesure
+hz --toggle                    # dans une petite fenêtre flottante (comme Super+Ctrl+Alt+H)
+```
+
+**Serveurs de dev (`whichport`)**
+
+```bash
+whichport                      # parcourir, ouvrir et arrêter les serveurs qui tournent (? pour l'aide)
+whichport list                 # les afficher et quitter (--json pour un script)
+```
+
+**Applications en terminal (`apps`)**
+
+```bash
+tree                           # l'arborescence du dossier
+glow README.md                 # lire un fichier Markdown mis en forme
+pacseek                        # chercher et installer des paquets, AUR compris
+```
+
+**Pratique au quotidien**
+
+```bash
+commande | wl-copy             # mettre la sortie d'une commande dans le presse-papiers (et son historique)
+commande 2>&1 | wl-copy        # avec les messages d'erreur
+omarchy-shell lock preview     # voir l'écran de verrouillage sans verrouiller (lockscreen-info)
+p10k configure                 # refaire le style du prompt (zsh-p10k)
+```
+
+`rm`, `cp` et `mv` gardent leur nom : avec `zsh-progress`, ils affichent simplement leurs barres de progression.
+
+<details>
+<summary>Ce qui tourne tout seul en arrière-plan</summary>
+
+Ces programmes sont lancés automatiquement ; tu n'as pas à les utiliser, mais tu peux les croiser dans `systemctl --user status` :
+
+| Service | Élément | Rôle |
+|---|---|---|
+| `dotfiles-session` | `session-restore` | garde l'instantané de la session et la rouvre à la connexion |
+| `screensaver-lock` | `idle-lock` | verrouille quand tu reviens de l'économiseur |
+| `screensaver-rotate` | `screensaver` | change la police de l'économiseur à chaque effet |
+| `zoom-lock-guard` | `zoom` | remet le zoom à la normale pendant le verrouillage, puis le rétablit |
+
+Et des scripts appartenant à root, appelés par sudo ou au réveil : `advrm` (`rm` avec barres), `sudo-auth-notify` et `sudo-prompt` (`sudo-notify`, `sudo-prompt`), `touchpad-rebind` (`touchpad-reset`).
+</details>
 
 ---
 

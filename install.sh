@@ -62,6 +62,7 @@ ITEMS=(
   "neovim-spell|on|Neovim · correcteur orthographique français + anglais"
   "neovim-themes|on|Neovim · choisir son thème à part de celui d'Omarchy (<leader>uC ou :Theme)"
   "neovim-neotree|on|Neovim · explorateur de fichiers neo-tree (extra LazyVim)"
+  "neovim-markdown|on|Neovim · fichiers .md mis en forme dans l'éditeur (titres · code · tableaux · cases à cocher) · texte brut en mode insertion · aperçu navigateur <leader>cp"
   "neovim-insert-keys|on|Neovim · mode insertion · Ctrl+←/→ mot · Ctrl+↑/↓ paragraphe · Alt+←/→ début/fin de ligne · Alt+↑/↓ début/fin du fichier · Ctrl/Alt+Effacer/Suppr"
   "rust|off|Rust · rustup stable avec clippy/rustfmt/rust-analyzer · Rustlings · LazyVim Rust"
   "asm|off|Assembleur x86-64 · NASM, gdb + pwndbg, binutils, strace/ltrace (roadmap ESGI)"

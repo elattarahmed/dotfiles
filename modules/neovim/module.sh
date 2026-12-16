@@ -4,7 +4,9 @@
 # whatever the Omarchy theme (<leader>uC or :Theme), and insert mode moves and
 # deletes with Ctrl/Alt + arrows/Backspace/Delete like in a browser (the same
 # keys as zsh).
-# Items: neovim-spell, neovim-neotree, neovim-themes, neovim-insert-keys
+# Markdown rendered in Neovim (LazyVim's lang.markdown extra and a styled
+# render-markdown.nvim).
+# Items: neovim-spell, neovim-neotree, neovim-themes, neovim-insert-keys, neovim-markdown
 
 module_neovim() {
   local choice="$HOME/.config/nvim/lua/plugins/theme-choice.lua"
@@ -19,8 +21,14 @@ module_neovim() {
     rm -f "$keys"
     ok "Neovim · flèches du mode insertion remises par défaut"
   fi
+  local markdown="$HOME/.config/nvim/lua/plugins/markdown.lua"
+  if ! selected neovim-markdown && [[ -e $markdown || -L $markdown ]] && grep -q 'render-markdown' "$markdown"; then
+    backup "$markdown"
+    rm -f "$markdown"
+    ok "Neovim · rendu Markdown retiré (l'extra lang.markdown reste dans :LazyExtras)"
+  fi
   selected neovim-spell || selected neovim-neotree || selected neovim-themes ||
-    selected neovim-insert-keys || return 0
+    selected neovim-insert-keys || selected neovim-markdown || return 0
   info "Neovim"
 
   if selected neovim-insert-keys; then
@@ -46,6 +54,16 @@ module_neovim() {
         write_file "$lazyvim"
     else
       warn "pas de ~/.config/nvim/lazyvim.json : active l'extra editor.neo-tree avec :LazyExtras"
+    fi
+  fi
+
+  if selected neovim-markdown; then
+    if [[ -f $lazyvim && -d $HOME/.config/nvim/lua/plugins ]]; then
+      jq '.extras = ((.extras // []) + ["lazyvim.plugins.extras.lang.markdown"] | unique)' "$lazyvim" |
+        write_file "$lazyvim"
+      install_file "$DOTFILES_DIR/modules/neovim/markdown.lua" "$markdown"
+    else
+      warn "pas de config LazyVim dans ~/.config/nvim : active l'extra lang.markdown avec :LazyExtras"
     fi
   fi
 

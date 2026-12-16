@@ -184,6 +184,7 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 | `neovim-themes` | ✓ | Un **thème Neovim à part** de celui d'Omarchy : `<leader>uC` ou `:Theme` (aperçu en direct, Entrée pour garder), `:Theme omarchy` pour revenir. |
 | `neovim-spell` | ✓ | **Correcteur orthographique** français et anglais. |
 | `neovim-neotree` | ✓ | **Explorateur de fichiers** neo-tree. |
+| `neovim-edit-style` | ✓ | **Ce que tu édites ressort** : la ligne du curseur, son numéro et le curseur prennent une couleur selon le mode (insertion, sélection, suppression…). En Markdown, la ligne repassée en texte brut est teintée de la couleur des titres, pour la distinguer du texte mis en forme. Les couleurs suivent le thème. |
 | `neovim-insert-keys` | ✓ | En mode insertion, les flèches avec Ctrl/Alt se déplacent et effacent **comme dans un navigateur** (mêmes touches que zsh). |
 | `neovim-markdown` | ✓ | Les fichiers **`.md` mis en forme dans Neovim** : titres en bandeau avec icône, blocs de code encadrés, tableaux, puces, cases à cocher et citations dessinés. Le texte brut revient sur la ligne en cours et en mode insertion. **`<leader>um`** coupe ou remet le rendu, **`<leader>cp`** ouvre l'aperçu dans le navigateur. |
 | `apps` | ✓ | `tree` (arborescence d'un dossier), `glow` (lire du Markdown joliment), `pacseek` (chercher et installer des paquets). |

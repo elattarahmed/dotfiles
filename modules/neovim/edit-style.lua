@@ -8,8 +8,16 @@
 -- theme's heading colour, so the raw line you are about to edit is easy to
 -- tell from the rendered text around it. Insert and visual modes keep
 -- modes.nvim's colours. Both follow the theme, :Theme included.
+--
+-- Omarchy keeps Neovim transparent: Normal and even CursorLine have no
+-- background colour (plugin/after/transparency.lua). modes.nvim blended its
+-- mode colours with nothing and got near black (#09202e in insert mode,
+-- invisible on a dark terminal). Every tint here is blended with the
+-- terminal's real background instead, read from the Omarchy theme, and
+-- modes.nvim's line colours are redone that way right after it sets them.
 local RAW_LINE = "DotfilesMarkdownRawLine"
-local RAW_OPACITY = 0.22
+local OPACITY = 0.30
+local MODES = { "Copy", "Delete", "Change", "Format", "Insert", "Replace" }
 
 -- "#rrggbb" of a highlight group's attribute, or nil
 local function color(group, attr)
@@ -27,10 +35,43 @@ local function blend(fg, bg, alpha)
   return string.format("#%02x%02x%02x", out[1], out[2], out[3])
 end
 
+-- The colour the terminal shows behind Neovim: the Omarchy theme's
+-- background, else Neovim's own when the theme sets one
+local function base()
+  local theme = vim.fn.expand("~/.local/state/omarchy/current/theme/colors.toml")
+  if vim.fn.filereadable(theme) == 1 then
+    for _, line in ipairs(vim.fn.readfile(theme)) do
+      local hex = line:match('^%s*background%s*=%s*"(#%x%x%x%x%x%x)"')
+      if hex then return hex:lower() end
+    end
+  end
+  return color("Normal", "bg") or color("CursorLine", "bg") or "#1a1b26"
+end
+
 local function define_raw_line()
-  local bg = color("Normal", "bg") or color("CursorLine", "bg") or "#1e1e2e"
   local accent = color("Title", "fg") or color("Function", "fg") or "#89b4fa"
-  vim.api.nvim_set_hl(0, RAW_LINE, { bg = blend(accent, bg, RAW_OPACITY) })
+  vim.api.nvim_set_hl(0, RAW_LINE, { bg = blend(accent, base(), OPACITY) })
+end
+
+-- modes.nvim's cursor-line colours, blended with the cursor line instead of
+-- the (transparent) background. Visual and select only colour the number.
+local function retint_modes()
+  local bg = base()
+  for _, mode in ipairs(MODES) do
+    local accent = color("Modes" .. mode, "bg")
+    if accent then
+      local line = blend(accent, bg, OPACITY)
+      for _, part in ipairs({ "CursorLine", "CursorLineSign", "CursorLineFold" }) do
+        vim.api.nvim_set_hl(0, "Modes" .. mode .. part, { bg = line })
+      end
+      vim.api.nvim_set_hl(0, "Modes" .. mode .. "CursorLineNr", { fg = accent, bg = line, bold = true })
+    end
+  end
+end
+
+local function define()
+  retint_modes()
+  define_raw_line()
 end
 
 -- Point this window's CursorLine at the raw-line tint (Markdown, normal mode)
@@ -59,7 +100,6 @@ return {
     "mvllow/modes.nvim",
     event = "VeryLazy",
     opts = {
-      line_opacity = 0.18,
       set_cursor = true,
       set_cursorline = true,
       set_number = true,
@@ -72,10 +112,11 @@ return {
     },
     config = function(_, opts)
       require("modes").setup(opts)
-      -- The Markdown raw line, set up right after modes.nvim (which it follows)
-      define_raw_line()
+      -- Set up right after modes.nvim: this ColorScheme handler then runs
+      -- after its own, which would otherwise blend with the empty background
+      define()
       local group = vim.api.nvim_create_augroup("dotfiles_markdown_raw_line", { clear = true })
-      vim.api.nvim_create_autocmd("ColorScheme", { group = group, callback = define_raw_line })
+      vim.api.nvim_create_autocmd("ColorScheme", { group = group, callback = define })
       -- modes.nvim rewrites 'winhighlight' on each mode change: run after it
       vim.api.nvim_create_autocmd({ "ModeChanged", "BufWinEnter", "FileType", "WinEnter" }, {
         group = group,

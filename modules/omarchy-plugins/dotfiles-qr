@@ -1,0 +1,367 @@
+#!/usr/bin/env python3
+"""Read QR codes on the screen and show everything they hold.
+
+  dotfiles-qr              select a region of the screen (like Omarchy's
+                           "capture qr"), then a small window shows what the
+                           QR codes in it contain
+  dotfiles-qr IMAGE...     the same for image files, in this terminal
+
+Omarchy's own `omarchy capture qr` copies the decoded text to the clipboard
+and only says "copied": you never see what a code really holds. Here, for
+every QR code found: its kind (link, Wi-Fi, contact, 2FA secret…), its whole
+content, the characters that don't show (zero-width, direction overrides,
+controls, trailing spaces), the text around a link, and for each link its
+real domain, its parameters (trackers flagged) and the usual traps
+(shortener, http, user@host, look-alike letters).
+
+Nothing is ever printed to the journal, put in a notification or kept by
+the clipboard history: the content only shows in the window, and copies are
+marked sensitive, like Omarchy's.
+"""
+
+import base64
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import unicodedata
+import urllib.parse
+import xml.etree.ElementTree as ET
+
+NS = {"z": "http://zbar.sourceforge.net/2008/barcode"}
+RUNTIME = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+
+BOLD, DIM, RED, YELLOW, GREEN, CYAN, OFF = (
+    "\033[1m", "\033[2m", "\033[31m", "\033[33m", "\033[32m", "\033[36m", "\033[0m")
+
+INVISIBLE = {
+    "​": "espace de largeur nulle", "‌": "anti-liant invisible",
+    "‍": "liant invisible", "⁠": "gluon invisible", "﻿": "marque d'ordre (BOM)",
+    "­": "trait d'union conditionnel", "᠎": "séparateur mongol invisible",
+    "‪": "début de texte gauche→droite", "‫": "début de texte droite→gauche",
+    "‬": "fin de direction", "‭": "forçage gauche→droite",
+    "‮": "forçage droite→gauche (inverse l'affichage)",
+    "⁦": "isolat gauche→droite", "⁧": "isolat droite→gauche",
+    "⁨": "isolat automatique", "⁩": "fin d'isolat",
+}
+TRACKERS = re.compile(r"^(utm_.*|fbclid|gclid|dclid|gbraid|wbraid|msclkid|mc_eid|mc_cid|_hsenc|_hsmi|"
+                      r"igshid|yclid|twclid|ttclid|li_fat_id|ref|ref_src|s_cid|oly_.*|vero_.*|trk.*)$", re.I)
+SHORTENERS = {"bit.ly", "t.co", "tinyurl.com", "goo.gl", "ow.ly", "is.gd", "buff.ly", "rebrand.ly",
+              "cutt.ly", "shorturl.at", "qrco.de", "qr.codes", "tiny.cc", "lnkd.in", "s.id", "rb.gy",
+              "t.ly", "bl.ink", "short.io", "linktr.ee", "qr.io", "me-qr.com", "scnv.io"}
+URL_RE = re.compile(r"(?i)\b(?:https?|ftp)://[^\s<>\"']+|\bwww\.[^\s<>\"']+")
+
+
+# --- Capture and decoding ---------------------------------------------------
+
+def decode(image_args):
+    """[{"data": str, "binary": bool, "quality": int}] for every QR code."""
+    out = subprocess.run(["zbarimg", "-q", "--xml", "-Sdisable", "-Sqrcode.enable", *image_args],
+                         capture_output=True)
+    codes = []
+    if not out.stdout:
+        return codes
+    root = ET.fromstring(out.stdout)
+    for symbol in root.iter("{%s}symbol" % NS["z"]):
+        node = symbol.find("z:data", NS)
+        if node is None:
+            continue
+        raw = (node.text or "").strip("\n") if node.get("format") == "base64" else (node.text or "")
+        if node.get("format") == "base64":
+            blob = base64.b64decode("".join(raw.split()))
+            try:
+                text, binary = blob.decode("utf-8"), False
+            except UnicodeDecodeError:
+                text, binary = blob.decode("latin-1"), True
+        else:
+            text, binary = raw, False
+        codes.append({"data": text, "binary": binary, "quality": int(symbol.get("quality", "0"))})
+    return codes
+
+
+def capture():
+    """Freeze the screen, let the user select a region, decode it."""
+    freeze = subprocess.Popen(["hyprpicker", "-r", "-z"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        time.sleep(0.1)
+        region = subprocess.run(["slurp"], capture_output=True, text=True).stdout.strip()
+        if not region:
+            return None
+        shot = subprocess.run(["grim", "-g", region, "-"], capture_output=True).stdout
+    finally:
+        freeze.kill()
+    with tempfile.NamedTemporaryFile(dir=RUNTIME, suffix=".png", delete=True) as f:
+        f.write(shot)
+        f.flush()
+        return decode([f.name])
+
+
+def notify(title, body=""):
+    subprocess.run(["omarchy-notification-send", "-g", "󰐲", title, *([body] if body else [])],
+                   capture_output=True)
+
+
+# --- Analysis ---------------------------------------------------------------
+
+def kind(text):
+    t = text.strip()
+    low = t.lower()
+    if low.startswith("otpauth://"):
+        return "Code de double authentification (2FA)"
+    if low.startswith("wifi:"):
+        return "Connexion Wi-Fi"
+    if low.startswith("begin:vcard") or low.startswith("mecard:"):
+        return "Contact"
+    if low.startswith("begin:vevent") or low.startswith("begin:vcalendar"):
+        return "Événement de calendrier"
+    if low.startswith(("mailto:", "matmsg:")):
+        return "E-mail"
+    if low.startswith("tel:"):
+        return "Numéro de téléphone"
+    if low.startswith(("smsto:", "sms:")):
+        return "SMS"
+    if low.startswith("geo:"):
+        return "Position géographique"
+    if re.match(r"(?i)^(bitcoin|ethereum|litecoin|monero|lightning):", t):
+        return "Paiement en cryptomonnaie"
+    urls = URL_RE.findall(t)
+    if urls and URL_RE.fullmatch(t):
+        return "Lien"
+    if urls:
+        return "Texte contenant un lien"
+    return "Texte"
+
+
+def wifi_fields(text):
+    fields = dict(re.findall(r"([A-Z]):((?:\\.|[^;])*);", text[5:]))
+    names = {"S": "Réseau", "T": "Sécurité", "P": "Mot de passe", "H": "Réseau caché"}
+    return [(names.get(k, k), v.replace("\\;", ";").replace("\\:", ":").replace("\\\\", "\\")) for k, v in fields.items()]
+
+
+def otp_fields(text):
+    parsed = urllib.parse.urlparse(text)
+    params = dict(urllib.parse.parse_qsl(parsed.query))
+    label = urllib.parse.unquote(parsed.path.lstrip("/"))
+    rows = [("Type", parsed.netloc), ("Compte", label)]
+    if "issuer" in params:
+        rows.append(("Service", params["issuer"]))
+    if "secret" in params:
+        rows.append(("Secret", params["secret"] + f"  {RED}← donne accès à tes codes : ne le partage pas{OFF}"))
+    return rows
+
+
+def visible(text):
+    """The text with every invisible or control character shown as ⟦…⟧."""
+    out = []
+    for ch in text:
+        if ch in INVISIBLE:
+            out.append(f"{RED}⟦U+{ord(ch):04X}⟧{OFF}")
+        elif ch == "\n":
+            out.append(f"{DIM}⏎{OFF}\n")
+        elif ch == "\t":
+            out.append(f"{DIM}⇥{OFF}")
+        elif ch == "\r":
+            out.append(f"{DIM}⟦CR⟧{OFF}")
+        elif unicodedata.category(ch) in ("Cc", "Cf"):
+            out.append(f"{RED}⟦U+{ord(ch):04X}⟧{OFF}")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def hidden_findings(text):
+    found = []
+    seen = {}
+    for ch in text:
+        if ch in INVISIBLE:
+            seen[ch] = seen.get(ch, 0) + 1
+        elif unicodedata.category(ch) in ("Cc", "Cf") and ch not in "\n\t":
+            seen[ch] = seen.get(ch, 0) + 1
+    for ch, n in seen.items():
+        name = INVISIBLE.get(ch) or unicodedata.name(ch, "caractère de contrôle")
+        found.append(f"{n} × U+{ord(ch):04X} ({name})")
+    if text != text.rstrip():
+        found.append("des espaces ou retours à la ligne en fin de texte")
+    if text != text.lstrip():
+        found.append("des espaces ou retours à la ligne en début de texte")
+    lines = text.count("\n") + 1
+    if lines > 1:
+        found.append(f"{lines} lignes : tout n'est pas forcément visible quand on colle le contenu")
+    return found
+
+
+def url_report(url):
+    if url.lower().startswith("www."):
+        url = "http://" + url
+    parsed = urllib.parse.urlsplit(url)
+    host = parsed.hostname or ""
+    rows, warnings = [], []
+    try:
+        shown = host.encode("ascii").decode("idna") if "xn--" in host else host
+    except UnicodeError:
+        shown = host
+    rows.append(("Domaine", shown + (f"  {DIM}({host}){OFF}" if shown != host else "")))
+    if shown != host:
+        warnings.append("domaine écrit avec des lettres d'autres alphabets : il peut imiter un site connu")
+    elif any(ord(c) > 127 for c in host):
+        warnings.append("domaine avec des caractères non latins : il peut imiter un site connu")
+    if parsed.username is not None or "@" in parsed.netloc:
+        warnings.append(f"« @ » dans l'adresse : le vrai site est {BOLD}{host}{OFF}, ce qui précède n'est qu'un leurre")
+    if parsed.scheme == "http":
+        warnings.append("connexion non chiffrée (http, pas https)")
+    if host.lower().removeprefix("www.") in SHORTENERS:
+        warnings.append("lien raccourci : la vraie destination n'apparaît qu'en l'ouvrant")
+    if parsed.port:
+        rows.append(("Port", str(parsed.port)))
+    if parsed.path not in ("", "/"):
+        rows.append(("Chemin", urllib.parse.unquote(parsed.path)))
+    params = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+    trackers = [k for k, _ in params if TRACKERS.match(k)]
+    for key, value in params:
+        mark = f"  {YELLOW}← suivi{OFF}" if TRACKERS.match(key) else ""
+        rows.append((f"  ?{key}", (value or "(vide)") + mark))
+    if trackers:
+        warnings.append(f"{len(trackers)} paramètre(s) de suivi publicitaire")
+    if parsed.fragment:
+        rows.append(("Ancre (#)", urllib.parse.unquote(parsed.fragment)))
+    return url, rows, warnings
+
+
+def without_trackers(url):
+    parsed = urllib.parse.urlsplit(url)
+    params = [(k, v) for k, v in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True) if not TRACKERS.match(k)]
+    return urllib.parse.urlunsplit(parsed._replace(query=urllib.parse.urlencode(params)))
+
+
+def show_rows(rows, indent="    "):
+    width = max((len(k) for k, _ in rows), default=0)
+    for k, v in rows:
+        print(f"{indent}{DIM}{k:<{width}}{OFF}  {v}")
+
+
+def report(codes):
+    """Print the analysis; return the actions offered."""
+    actions = []
+    print(f"{BOLD}{len(codes)} QR code{'s' if len(codes) > 1 else ''} trouvé{'s' if len(codes) > 1 else ''}{OFF}\n")
+    for n, code in enumerate(codes, 1):
+        text = code["data"]
+        title = kind(text)
+        print(f"{CYAN}{BOLD}━━ QR code {n} · {title}{OFF}")
+        if code["binary"]:
+            print(f"    {YELLOW}Contenu binaire (pas du texte) : affiché tel quel, octet par octet.{OFF}")
+        if title.startswith("Connexion Wi-Fi"):
+            show_rows(wifi_fields(text))
+        elif title.startswith("Code de double"):
+            show_rows(otp_fields(text))
+
+        print(f"\n    {BOLD}Contenu intégral{OFF} {DIM}({len(text)} caractères){OFF}")
+        for line in visible(text).split("\n"):
+            print(f"    │ {line}")
+
+        hidden = hidden_findings(text)
+        print(f"\n    {BOLD}Caractères cachés{OFF}")
+        if hidden:
+            for h in hidden:
+                print(f"    {YELLOW}•{OFF} {h}")
+        else:
+            print(f"    {GREEN}aucun{OFF}")
+
+        urls = URL_RE.findall(text)
+        if urls:
+            rest = text
+            for u in urls:
+                rest = rest.replace(u, " ")
+            rest = " ".join(rest.split())
+            if rest:
+                print(f"\n    {BOLD}Texte en plus du lien{OFF}")
+                print(f"    │ {visible(rest)}")
+        for u in urls:
+            full, rows, warnings = url_report(u)
+            print(f"\n    {BOLD}Lien{OFF} {full}")
+            show_rows(rows, "      ")
+            for w in warnings:
+                print(f"      {RED}⚠{OFF} {w}")
+            actions.append((f"Ouvrir le lien {full[:60]}", ("open", full)))
+            actions.append((f"Copier le lien {full[:60]}", ("copy", full)))
+            clean = without_trackers(full)
+            if clean != full:
+                actions.append((f"Copier le lien sans le suivi {clean[:50]}", ("copy", clean)))
+        actions.append((f"Copier tout le contenu du QR code {n}", ("copy", text)))
+        print()
+    return actions
+
+
+def choose(actions):
+    labels = [label for label, _ in actions] + ["Fermer"]
+    try:
+        picked = subprocess.run(["gum", "choose", "--header", "Que faire ?", *labels],
+                                stdout=subprocess.PIPE, text=True).stdout.strip()
+    except FileNotFoundError:
+        input("Entrée pour fermer… ")
+        return
+    action = dict(actions).get(picked)
+    if not action:
+        return
+    what, value = action
+    if what == "copy":
+        # Marked sensitive: Omarchy's clipboard history leaves it out
+        subprocess.run(["wl-copy", "--sensitive"], input=value.encode())
+        print(f"{GREEN}Copié.{OFF}")
+        time.sleep(0.8)
+    elif what == "open":
+        sure = subprocess.run(["gum", "confirm", f"Ouvrir {value[:70]} ?"]).returncode == 0
+        if sure:
+            subprocess.Popen(["xdg-open", value], start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def show(path):
+    """In the floating window: read the decoded codes, delete them, show."""
+    try:
+        with open(path) as f:
+            codes = json.load(f)
+    finally:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+    choose(report(codes))
+
+
+def main():
+    args = sys.argv[1:]
+    if args and args[0] in ("-h", "--help"):
+        print(__doc__)
+        return
+    if args and args[0] == "show" and len(args) == 2:
+        show(args[1])
+        return
+    if args:
+        codes = decode(args)
+        if not codes:
+            sys.exit("dotfiles-qr : aucun QR code trouvé")
+        choose(report(codes))
+        return
+
+    codes = capture()
+    if codes is None:
+        return
+    if not codes:
+        notify("Aucun QR code trouvé", "Sélectionne une zone qui contient tout le QR code.")
+        sys.exit(1)
+    # Handed to the window through a private file it deletes at once: never on
+    # a command line, in the journal or in a notification
+    fd, path = tempfile.mkstemp(prefix="dotfiles-qr-", suffix=".json", dir=RUNTIME)
+    with os.fdopen(fd, "w") as f:
+        json.dump(codes, f)
+    me = os.path.abspath(__file__)
+    subprocess.Popen(["setsid", "uwsm-app", "--", "xdg-terminal-exec", "--app-id=TUI.float",
+                      "--title=QR code", "-e", "bash", "-c", f"source omarchy-restart-gum 2>/dev/null; exec \"$0\" show \"$1\"", me, path],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+if __name__ == "__main__":
+    main()

@@ -50,6 +50,8 @@ module_omarchy_plugins() {
   # performances) takes the clock's place; what it holds leaves the bar
   if selected dashboard; then
     install_plugin dotfiles.dashboard --before omarchy.clock
+    # Its "read a QR code" tile: shows everything the code holds
+    install_file "$DOTFILES_DIR/modules/omarchy-plugins/dotfiles-qr" "$HOME/.local/bin/dotfiles-qr" 755
     if is_live && [[ -f $HOME/.config/omarchy/shell.json ]]; then
       local shell_json=$HOME/.config/omarchy/shell.json tmp
       tmp=$(mktemp)

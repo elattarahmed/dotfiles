@@ -922,7 +922,9 @@ BarWidget {
           }
           ShortcutTile {
             icon: "\u{f0432}"; title: "Lire un QR code à l'écran"
-            onActivated: root.later(["omarchy", "capture", "qr"], true)
+            // dotfiles-qr shows everything the code holds (hidden text, the
+            // link's real domain, trackers…); Omarchy's own only copies it
+            onActivated: root.later(["bash", "-c", "command -v dotfiles-qr >/dev/null && exec dotfiles-qr || exec omarchy capture qr"], true)
           }
           ShortcutTile {
             icon: "\u{f020a}"; title: "Pipette : copier une couleur"

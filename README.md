@@ -67,7 +67,7 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 | Élément | ✓ | Ce que ça fait, comment s'en servir |
 |---|:-:|---|
 | `macos-keys` | | **Alt fait office de Cmd** du Mac : Alt+C/V/X, Alt+Z, Alt+T/W, Alt+←/→… (liste complète dans l'[aide-mémoire](#aide-mémoire-des-raccourcis)). Dans un terminal, les touches Alt passent telles quelles et Ctrl+C arrête toujours la commande. |
-| `workspace-keys` | | **Super+Ctrl+↑/↓** : bureau précédent / suivant (après le dernier, un bureau vide, comme niri). **Super+Ctrl+←/→** : colonne précédente / suivante. |
+| `workspace-keys` | | **Super+Ctrl+←/→** : bureau précédent / suivant (après le dernier, un bureau vide). **Super+Ctrl+↑/↓** : page précédente / suivante du bureau. |
 | `resize-mode` | | **Super+R**, puis les flèches redimensionnent la fenêtre (Maj = plus vite), **Échap** pour finir. « RESIZE » s'allume dans la barre pendant ce temps. |
 | `caps-lock` | ✓ | **Verr. Maj** tape enfin les majuscules accentuées (É, È, Ç, À, Ù). La touche **Compose** est sur **Ctrl droit**. |
 | `ligatures` | ✓ | **AltGr+O → œ**, **AltGr+A → æ** (avec Maj : Œ, Æ). |
@@ -86,8 +86,8 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 
 | Élément | ✓ | Ce que ça fait, comment s'en servir |
 |---|:-:|---|
-| `scrolling-layout` | ✓ | Disposition **comme niri** : chaque nouvelle fenêtre prend **une page entière**, les autres sont sur les pages d'à côté (3 doigts ←/→). **Super+Ctrl+F** passe la fenêtre en demi-page pour en voir deux côte à côte, et inversement (sur un bureau en mosaïque, il garde son rôle de plein écran en mosaïque). Les bureaux qui ont déjà des fenêtres gardent leur disposition : **Super+L** fait passer un bureau en mosaïque, flottant ou défilement. |
-| `gestures` | ✓ | Comme **niri** : **3 doigts ←/→** font défiler les colonnes de fenêtres, **3 doigts ↑/↓** changent de bureau. |
+| `scrolling-layout` | ✓ | Disposition **en pages** : chaque nouvelle fenêtre prend **une page entière, sous les autres** (3 doigts ↑/↓ ou Super+Ctrl+↑/↓ pour passer de l'une à l'autre), et les bureaux sont **côte à côte**. **Super+Ctrl+F** passe la fenêtre en demi-page pour en voir deux l'une au-dessus de l'autre, et inversement (sur un bureau en mosaïque, il garde son rôle de plein écran en mosaïque). Les bureaux qui ont déjà des fenêtres gardent leur disposition : **Super+L** fait passer un bureau en mosaïque, flottant ou pages. |
+| `gestures` | ✓ | **3 doigts ←/→** changent de bureau, **3 doigts ↑/↓** font défiler les pages du bureau. |
 | `zoom` | ✓ | **Zoom façon Mac** : **clic à 3 doigts maintenu**, puis glisser ↑/↓. **Double clic à 3 doigts** : vue normale ↔ dernier zoom. Le zoom revient à la normale pendant le verrouillage, puis se remet. |
 | `no-middle-paste` | ✓ | Le clic ou le tap à 3 doigts **ne colle jamais** de texte par accident ; il ne sert qu'au zoom. Le bouton du milieu d'une vraie souris garde son rôle. |
 | `natural-scroll` | | **Défilement naturel**, comme sur Mac (le contenu suit les doigts), et plus lent. |
@@ -96,7 +96,7 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 | `touchscreen-off` | ✓ | Désactive l'écran tactile. |
 | `display-scale` | ✓ | Demande l'échelle de l'écran (125 %…) à l'installation. |
 | `rounded-corners` | ✓ | Coins légèrement arrondis (8 px) partout : fenêtres, barre, menus, verrouillage. |
-| `workspace-animation` | ✓ | Les bureaux glissent **de haut en bas**, dans le sens du geste. |
+| `workspace-animation` | ✓ | Les bureaux glissent de côté, dans le sens du geste. |
 
 <details>
 <summary>Comment ça marche</summary>
@@ -241,10 +241,10 @@ La commande **`dotfiles-guide`** affiche le tutoriel complet ; `dotfiles-guide <
 
 | Raccourci | Action |
 |---|---|
-| Super+Ctrl+↑ / ↓ | bureau précédent / suivant (`workspace-keys`) |
-| Super+Ctrl+← / → | colonne précédente / suivante (`workspace-keys`) |
-| 3 doigts ↑ / ↓ | bureau précédent / suivant (`gestures`) |
-| 3 doigts ← / → | faire défiler les colonnes (`gestures`) |
+| Super+Ctrl+← / → | bureau précédent / suivant (`workspace-keys`) |
+| Super+Ctrl+↑ / ↓ | page précédente / suivante (`workspace-keys`) |
+| 3 doigts ← / → | bureau précédent / suivant (`gestures`) |
+| 3 doigts ↑ / ↓ | faire défiler les pages (`gestures`) |
 | Super+L | changer la disposition du bureau : mosaïque, défilement, flottant |
 | Super+Ctrl+F | fenêtre en pleine page ↔ demi-page (`scrolling-layout`) |
 | Clic à 3 doigts maintenu, puis glisser ↑ / ↓ | zoomer / dézoomer (`zoom`) |

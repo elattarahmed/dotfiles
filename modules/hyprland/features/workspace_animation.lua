@@ -1,5 +1,5 @@
 -- Slide between workspaces (Omarchy turns this animation off by default),
--- vertically: workspaces stack up and down like niri's (see gestures.lua).
+-- sideways: workspaces sit side by side (see gestures.lua).
 return function()
-  hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "easeOutQuint", style = "slidevert" })
+  hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "easeOutQuint", style = "slide" })
 end

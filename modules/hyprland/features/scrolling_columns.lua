@@ -1,22 +1,28 @@
--- Columns of the scrolling layout (item scrolling-layout): a new window takes
--- a whole page, the others sit on the pages beside it (3-finger swipe
--- left/right, SUPER + CTRL + LEFT/RIGHT). Omarchy's default was 0.49, two
--- shrunk windows side by side.
+-- The scrolling layout (item scrolling-layout) as pages stacked downwards: a
+-- new window takes a whole page below the others (3-finger swipe up/down,
+-- SUPER + CTRL + UP/DOWN), while workspaces sit side by side. Omarchy's
+-- default was a strip going right with 0.49 columns, two shrunk windows side
+-- by side.
 --
 --   SUPER + CTRL + F   on a scrolling workspace: this window full page <-> half
---                      page (two side by side); elsewhere Omarchy's own tiled
---                      full screen, as before
+--                      page (two one above the other); elsewhere Omarchy's own
+--                      tiled full screen, as before
+local DIRECTION = "down"
 local TILED_FULLSCREEN = "omarchy-hyprland-window-tiled-fullscreen-toggle"
 
--- The active window's width as a share of its screen (logical pixels)
+-- The active window's size along the strip, as a share of its screen
+-- (logical pixels): its height when pages stack downwards
 local function share(win)
   local m = win and win.monitor
-  if not (m and m.width and m.scale and m.scale > 0 and win.size and win.size.x) then return nil end
-  return win.size.x / (m.width / m.scale)
+  if not (m and m.scale and m.scale > 0 and win.size) then return nil end
+  if DIRECTION == "down" or DIRECTION == "up" then
+    return m.height and win.size.y and win.size.y / (m.height / m.scale)
+  end
+  return m.width and win.size.x and win.size.x / (m.width / m.scale)
 end
 
 return function()
-  hl.config({ scrolling = { column_width = 1.0, explicit_column_widths = "0.5, 1.0" } })
+  hl.config({ scrolling = { direction = DIRECTION, column_width = 1.0, explicit_column_widths = "0.5, 1.0" } })
 
   hl.unbind("SUPER + CTRL + F")
   o.bind("SUPER + CTRL + F", "Full page / half page (tiled full screen elsewhere)", function()

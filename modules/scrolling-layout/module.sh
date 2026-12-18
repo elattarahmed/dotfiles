@@ -1,7 +1,7 @@
-# niri-style layout: workspaces on Hyprland's scrolling layout, where windows
-# sit in columns on a strip that scrolls sideways (3-finger swipe left/right,
-# SUPER + CTRL + LEFT/RIGHT) while workspaces stack vertically (3-finger swipe
-# up/down, SUPER + CTRL + UP/DOWN: items gestures and workspace-keys).
+# Workspaces on Hyprland's scrolling layout, going downwards: each window is a
+# page below the others (3-finger swipe up/down, SUPER + CTRL + UP/DOWN) while
+# workspaces sit side by side (3-finger swipe left/right, SUPER + CTRL +
+# LEFT/RIGHT: items gestures and workspace-keys).
 # Omarchy keeps the default layout: workspaces with windows keep theirs, and
 # SUPER + L still switches one workspace's layout.
 # Item: scrolling-layout
@@ -12,7 +12,7 @@ module_scrolling_layout() {
   command -v omarchy-hyprland-workspace-layout-default >/dev/null || return 0
 
   if selected scrolling-layout; then
-    info "Disposition : colonnes qui défilent (scrolling), bureaux de haut en bas"
+    info "Disposition : une page par fenêtre, empilées vers le bas · bureaux côte à côte"
     if [[ $(omarchy-hyprland-workspace-layout-default) == scrolling ]]; then
       ok "déjà la disposition par défaut"
     elif omarchy-hyprland-workspace-layout-default scrolling >/dev/null; then

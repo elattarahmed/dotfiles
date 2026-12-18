@@ -1,8 +1,9 @@
--- niri-style keys: workspaces stack vertically, columns scroll sideways.
---   SUPER + CTRL + UP / DOWN      previous / next workspace; past the last one,
---                                 a new empty workspace (like niri's)
---   SUPER + CTRL + LEFT / RIGHT   previous / next column (window on the left /
---                                 right in other layouts)
+-- Workspaces side by side, each workspace's windows stacked downwards as
+-- pages (scrolling layout, see scrolling_columns.lua):
+--   SUPER + CTRL + LEFT / RIGHT   previous / next workspace; past the last one,
+--                                 a new empty workspace
+--   SUPER + CTRL + UP / DOWN      previous / next page (window above / below
+--                                 in other layouts)
 -- (Was: grouped window focus; SUPER + ALT + TAB still cycles a group.)
 
 -- Workspaces of the focused monitor holding windows, by id
@@ -42,8 +43,8 @@ return function()
   for _, key in ipairs({ "LEFT", "RIGHT", "UP", "DOWN" }) do
     hl.unbind("SUPER + CTRL + " .. key)
   end
-  o.bind("SUPER + CTRL + UP", "Previous workspace", function() go(-1) end)
-  o.bind("SUPER + CTRL + DOWN", "Next workspace", function() go(1) end)
-  o.bind("SUPER + CTRL + LEFT", "Previous column", hl.dsp.focus({ direction = "l" }))
-  o.bind("SUPER + CTRL + RIGHT", "Next column", hl.dsp.focus({ direction = "r" }))
+  o.bind("SUPER + CTRL + LEFT", "Previous workspace", function() go(-1) end)
+  o.bind("SUPER + CTRL + RIGHT", "Next workspace", function() go(1) end)
+  o.bind("SUPER + CTRL + UP", "Previous page", hl.dsp.focus({ direction = "u" }))
+  o.bind("SUPER + CTRL + DOWN", "Next page", hl.dsp.focus({ direction = "d" }))
 end

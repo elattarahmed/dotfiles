@@ -6,7 +6,8 @@
 # keys as zsh).
 # Markdown rendered in Neovim (LazyVim's lang.markdown extra and a styled
 # render-markdown.nvim).
-# Items: neovim-spell, neovim-neotree, neovim-themes, neovim-insert-keys, neovim-markdown
+# What you edit stands out (modes.nvim, and the raw line in Markdown).
+# Items: neovim-spell, neovim-neotree, neovim-themes, neovim-insert-keys, neovim-markdown, neovim-edit-style
 
 module_neovim() {
   local choice="$HOME/.config/nvim/lua/plugins/theme-choice.lua"
@@ -27,8 +28,14 @@ module_neovim() {
     rm -f "$markdown"
     ok "Neovim · rendu Markdown retiré (l'extra lang.markdown reste dans :LazyExtras)"
   fi
+  local style="$HOME/.config/nvim/lua/plugins/edit-style.lua"
+  if ! selected neovim-edit-style && [[ -e $style || -L $style ]] && grep -q 'modes.nvim' "$style"; then
+    backup "$style"
+    rm -f "$style"
+    ok "Neovim · couleurs d'édition par mode retirées"
+  fi
   selected neovim-spell || selected neovim-neotree || selected neovim-themes ||
-    selected neovim-insert-keys || selected neovim-markdown || return 0
+    selected neovim-insert-keys || selected neovim-markdown || selected neovim-edit-style || return 0
   info "Neovim"
 
   if selected neovim-insert-keys; then
@@ -64,6 +71,14 @@ module_neovim() {
       install_file "$DOTFILES_DIR/modules/neovim/markdown.lua" "$markdown"
     else
       warn "pas de config LazyVim dans ~/.config/nvim : active l'extra lang.markdown avec :LazyExtras"
+    fi
+  fi
+
+  if selected neovim-edit-style; then
+    if [[ -d $HOME/.config/nvim/lua/plugins ]]; then
+      install_file "$DOTFILES_DIR/modules/neovim/edit-style.lua" "$style"
+    else
+      warn "pas de ~/.config/nvim/lua/plugins : couleurs d'édition ignorées"
     fi
   fi
 

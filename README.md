@@ -112,7 +112,7 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 | Élément | ✓ | Ce que ça fait, comment s'en servir |
 |---|:-:|---|
 | `control-center` | ✓ | **Centre de contrôle** façon macOS, à côté de la batterie : Wi-Fi, Bluetooth, AirPods, VPN, son, micro, luminosité, échelle. Survole ou clique l'icône. Les icônes de tes applis (Discord, VLC…) restent toujours visibles. |
-| `dashboard` | ✓ | **Survole l'horloge** : calendrier, météo, fuseaux horaires, Pomodoro, raccourcis (ne pas déranger, veilleuse, capture…) et performances de la machine. Clique pour le garder ouvert. |
+| `dashboard` | ✓ | **Survole l'horloge** : calendrier, météo, fuseaux horaires, Pomodoro, raccourcis (ne pas déranger, veilleuse, capture, **lecture de QR code détaillée**…) et performances de la machine. Clique pour le garder ouvert. |
 | `pomodoro` | ✓ | Minuteur **25 min / 5 min** : clic pour démarrer ou mettre en pause, clic droit pour arrêter, molette pour la durée. Une notification t'annonce les pauses. |
 | `clipboard` | ✓ | **Historique du presse-papiers** avec épingles : **Alt+Maj+V**. Aussi pour la sortie d'une commande : `ls \| wl-copy`. |
 | `sysstats` | ✓ | RAM, processeur ou température ; un clic passe de l'un à l'autre. |
@@ -372,6 +372,15 @@ tree                           # l'arborescence du dossier
 glow README.md                 # lire un fichier Markdown mis en forme
 pacseek                        # chercher et installer des paquets, AUR compris
 ```
+
+**QR codes (`dashboard`)**
+
+```bash
+dotfiles-qr                    # sélectionner une zone de l'écran : une fenêtre montre tout ce que contient chaque QR code
+dotfiles-qr photo.png          # pareil pour une image, dans le terminal
+```
+
+Pour chaque QR code trouvé : son type (lien, Wi-Fi, contact, code de double authentification…), son **contenu intégral**, les **caractères cachés** rendus visibles (espaces invisibles, inversions de sens d'écriture…), le texte ajouté autour d'un lien, et pour chaque lien son **vrai domaine**, ses paramètres (suivi publicitaire signalé) et les pièges courants (lien raccourci, « @ » trompeur, lettres d'un autre alphabet). Ensuite : ouvrir le lien, le copier (avec ou sans suivi) ou copier tout le contenu. C'est aussi ce que fait la tuile « Lire un QR code à l'écran » du tableau de bord. Rien ne passe par les notifications ni l'historique du presse-papiers, car un QR code peut contenir un secret.
 
 **Pratique au quotidien**
 

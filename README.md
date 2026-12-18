@@ -67,7 +67,7 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 | Élément | ✓ | Ce que ça fait, comment s'en servir |
 |---|:-:|---|
 | `macos-keys` | | **Alt fait office de Cmd** du Mac : Alt+C/V/X, Alt+Z, Alt+T/W, Alt+←/→… (liste complète dans l'[aide-mémoire](#aide-mémoire-des-raccourcis)). Dans un terminal, les touches Alt passent telles quelles et Ctrl+C arrête toujours la commande. |
-| `workspace-keys` | | **Super+Ctrl+←/→** : bureau précédent / suivant. |
+| `workspace-keys` | | **Super+Ctrl+↑/↓** : bureau précédent / suivant (après le dernier, un bureau vide, comme niri). **Super+Ctrl+←/→** : colonne précédente / suivante. |
 | `resize-mode` | | **Super+R**, puis les flèches redimensionnent la fenêtre (Maj = plus vite), **Échap** pour finir. « RESIZE » s'allume dans la barre pendant ce temps. |
 | `caps-lock` | ✓ | **Verr. Maj** tape enfin les majuscules accentuées (É, È, Ç, À, Ù). La touche **Compose** est sur **Ctrl droit**. |
 | `ligatures` | ✓ | **AltGr+O → œ**, **AltGr+A → æ** (avec Maj : Œ, Æ). |
@@ -86,8 +86,9 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 
 | Élément | ✓ | Ce que ça fait, comment s'en servir |
 |---|:-:|---|
-| `gestures` | ✓ | **Glisser à 3 doigts ←/→** : change de bureau. |
-| `zoom` | ✓ | **Zoom façon Mac** : clic à 3 doigts, puis glisser à 3 doigts ↑/↓. **Double clic à 3 doigts** : vue normale ↔ dernier zoom. Le zoom revient à la normale pendant le verrouillage, puis se remet. |
+| `scrolling-layout` | ✓ | Disposition **comme niri** : les fenêtres se rangent en **colonnes sur une bande qui défile** de gauche à droite, au lieu de se partager l'écran. Les bureaux qui ont déjà des fenêtres gardent leur disposition : **Super+L** fait passer un bureau en mosaïque, flottant ou défilement. |
+| `gestures` | ✓ | Comme **niri** : **3 doigts ←/→** font défiler les colonnes de fenêtres, **3 doigts ↑/↓** changent de bureau. |
+| `zoom` | ✓ | **Zoom façon Mac** : **clic à 3 doigts maintenu**, puis glisser ↑/↓. **Double clic à 3 doigts** : vue normale ↔ dernier zoom. Le zoom revient à la normale pendant le verrouillage, puis se remet. |
 | `no-middle-paste` | ✓ | Le clic ou le tap à 3 doigts **ne colle jamais** de texte par accident ; il ne sert qu'au zoom. Le bouton du milieu d'une vraie souris garde son rôle. |
 | `natural-scroll` | | **Défilement naturel**, comme sur Mac (le contenu suit les doigts), et plus lent. |
 | `typing-guard` | | **Pendant que tu tapes** (et 0,8 s après), le pointeur ne bouge plus et un effleurement ne clique plus : ta paume ne déplace plus le curseur au milieu d'une phrase. Un vrai clic appuyé passe toujours. |
@@ -95,7 +96,7 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 | `touchscreen-off` | ✓ | Désactive l'écran tactile. |
 | `display-scale` | ✓ | Demande l'échelle de l'écran (125 %…) à l'installation. |
 | `rounded-corners` | ✓ | Coins légèrement arrondis (8 px) partout : fenêtres, barre, menus, verrouillage. |
-| `workspace-animation` | ✓ | Les bureaux glissent au lieu d'apparaître d'un coup. |
+| `workspace-animation` | ✓ | Les bureaux glissent **de haut en bas**, dans le sens du geste. |
 
 <details>
 <summary>Comment ça marche</summary>
@@ -240,9 +241,12 @@ La commande **`dotfiles-guide`** affiche le tutoriel complet ; `dotfiles-guide <
 
 | Raccourci | Action |
 |---|---|
-| Super+Ctrl+← / → | bureau précédent / suivant (`workspace-keys`) |
-| 3 doigts ← / → | bureau précédent / suivant (`gestures`) |
-| Clic à 3 doigts, puis glisser à 3 doigts ↑ / ↓ | zoomer / dézoomer (`zoom`) |
+| Super+Ctrl+↑ / ↓ | bureau précédent / suivant (`workspace-keys`) |
+| Super+Ctrl+← / → | colonne précédente / suivante (`workspace-keys`) |
+| 3 doigts ↑ / ↓ | bureau précédent / suivant (`gestures`) |
+| 3 doigts ← / → | faire défiler les colonnes (`gestures`) |
+| Super+L | changer la disposition du bureau : mosaïque, défilement, flottant |
+| Clic à 3 doigts maintenu, puis glisser ↑ / ↓ | zoomer / dézoomer (`zoom`) |
 | Double clic à 3 doigts | vue normale ↔ dernier zoom |
 | Super+R, puis flèches | redimensionner la fenêtre (`resize-mode`) |
 | Super+Ctrl+Alt+P | remettre d'aplomb le pavé tactile (`touchpad-reset`) |

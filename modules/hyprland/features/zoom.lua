@@ -1,9 +1,10 @@
 -- macOS-style screen zoom driven by the touchpad.
 --
---   3-finger click          enter "zoom adjust" mode
---     ...then 3-finger swipe up/down     zoom in/out, lifting the fingers leaves the mode
---     ...or keep the click held and drag up/down, releasing leaves the mode
+--   3-finger click held, then drag up/down   zoom in/out, releasing ends it
 --   3-finger double click   zoomed: back to normal view / normal: back to the previous zoom
+--
+-- A plain 3-finger swipe up/down switches workspace (gestures.lua, niri-style),
+-- so zooming goes through the held click only.
 --
 -- The cursor stays centered while zoomed; near a screen edge the view stops at
 -- the edge instead of going past it (cursor.zoom_rigid).
@@ -18,7 +19,6 @@
 -- zoom out is set up, so middle clicks from a mouse are never taken over.
 
 local MIN_ZOOM, MAX_ZOOM = 1, 10
-local SWIPE_SPEED = 0.006   -- zoom change per unit of 3-finger swipe
 local DRAG_SPEED = 0.008    -- zoom change per pixel of held-click drag
 local DRAG_DEADZONE = 8     -- pixels of movement before a held click starts zooming
 local DOUBLE_CLICK_MS = 350
@@ -146,27 +146,7 @@ return function(settings)
     state.held = false
     state.anchor = nil
     drag_timer:set_enabled(false)
-    -- Releasing after a drag ends the adjustment; a plain click keeps the mode
-    -- open for a 3-finger swipe.
-    if state.adjusted then leave_mode() end
+    -- Releasing ends the adjustment (a plain click stays a possible double click)
+    leave_mode()
   end, { release = true, ignore_mods = true, device = touchpad_only.device })
-
-  hl.gesture({
-    fingers = 3,
-    direction = "vertical",
-    action = {
-      start = function(e)
-        if not state.active then return end
-        state.swiping = true
-        scale_zoom(e.delta.y, SWIPE_SPEED)
-      end,
-      update = function(e)
-        if not (state.active and state.swiping) then return end
-        scale_zoom(e.delta.y, SWIPE_SPEED)
-      end,
-      finish = function()
-        if state.swiping then leave_mode() end
-      end,
-    },
-  })
 end

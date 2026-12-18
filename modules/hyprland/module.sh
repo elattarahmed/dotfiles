@@ -3,12 +3,12 @@
 
 # item|feature file|comment in dotfiles.lua
 HYPR_FEATURES=(
-  "workspace-keys|workspace_keys|SUPER + CTRL + LEFT/RIGHT: previous/next workspace"
+  "workspace-keys|workspace_keys|SUPER + CTRL + UP/DOWN: previous/next workspace, LEFT/RIGHT: previous/next column"
   "resize-mode|resize_mode|SUPER + R, then arrows: resize the active window"
   "macos-keys|macos_keys|ALT as Cmd: Alt+C/V/X, Alt+A/Z/S/F/T/W/L/R, Alt+1..9, SUPER + Q, CTRL + ALT + SPACE emojis"
   "clipboard|clipboard_keys|ALT + SHIFT + V: clipboard history with pins"
   "screenshot-keys|screenshot_keys|SUPER + SHIFT + S: screenshot (instead of Google Maps)"
-  "gestures|gestures|3-finger swipe left/right: switch workspace"
+  "gestures|gestures|3-finger swipe left/right: scroll the columns, up/down: switch workspace"
   "natural-scroll|natural_scroll|Touchpad: natural (macOS) scrolling, slower"
   "touchscreen-off|touchscreen_off|Touchscreen turned off"
   "adaptive-refresh|adaptive_refresh|VRR on the built-in screen, SUPER + CTRL + ALT + H: live refresh rate"
@@ -17,8 +17,8 @@ HYPR_FEATURES=(
   "typing-guard|typing_guard|Cursor still and taps off while typing, until 0.8 s after the last key; modifiers end it"
   "caps-lock|caps_lock|Real Caps Lock, Compose on Right Ctrl"
   "ligatures|ligatures|AltGr+O types œ (AltGr+Shift+O: Œ) instead of ø"
-  "zoom|zoom|3-finger click, then swipe up/down: zoom like macOS"
-  "workspace-animation|workspace_animation|Slide between workspaces"
+  "zoom|zoom|3-finger click held, then drag up/down: zoom like macOS"
+  "workspace-animation|workspace_animation|Slide vertically between workspaces"
   "rounded-corners|rounded_corners|Slightly rounded corners (8 px), followed by the Omarchy shell"
   "no-middle-paste|no_middle_paste|3-finger click/tap never pastes, whatever keys are held"
   "whichport|whichport_window|whichport opens as a floating window"

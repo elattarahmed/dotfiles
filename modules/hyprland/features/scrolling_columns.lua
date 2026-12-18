@@ -22,7 +22,12 @@ local function share(win)
 end
 
 return function()
-  hl.config({ scrolling = { direction = DIRECTION, column_width = 1.0, explicit_column_widths = "0.5, 1.0" } })
+  -- A window alone on its workspace stays a full page (column_width), but no
+  -- longer forced to fill the screen: SUPER + CTRL + F can halve it too
+  hl.config({ scrolling = {
+    direction = DIRECTION, column_width = 1.0, explicit_column_widths = "0.5, 1.0",
+    fullscreen_on_one_column = false,
+  } })
 
   hl.unbind("SUPER + CTRL + F")
   o.bind("SUPER + CTRL + F", "Full page / half page (tiled full screen elsewhere)", function()

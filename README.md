@@ -86,7 +86,7 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 
 | Élément | ✓ | Ce que ça fait, comment s'en servir |
 |---|:-:|---|
-| `scrolling-layout` | ✓ | Disposition **comme niri** : les fenêtres se rangent en **colonnes sur une bande qui défile** de gauche à droite, au lieu de se partager l'écran. Les bureaux qui ont déjà des fenêtres gardent leur disposition : **Super+L** fait passer un bureau en mosaïque, flottant ou défilement. |
+| `scrolling-layout` | ✓ | Disposition **comme niri** : chaque nouvelle fenêtre prend **une page entière**, les autres sont sur les pages d'à côté (3 doigts ←/→). **Super+Ctrl+F** passe la fenêtre en demi-page pour en voir deux côte à côte, et inversement (sur un bureau en mosaïque, il garde son rôle de plein écran en mosaïque). Les bureaux qui ont déjà des fenêtres gardent leur disposition : **Super+L** fait passer un bureau en mosaïque, flottant ou défilement. |
 | `gestures` | ✓ | Comme **niri** : **3 doigts ←/→** font défiler les colonnes de fenêtres, **3 doigts ↑/↓** changent de bureau. |
 | `zoom` | ✓ | **Zoom façon Mac** : **clic à 3 doigts maintenu**, puis glisser ↑/↓. **Double clic à 3 doigts** : vue normale ↔ dernier zoom. Le zoom revient à la normale pendant le verrouillage, puis se remet. |
 | `no-middle-paste` | ✓ | Le clic ou le tap à 3 doigts **ne colle jamais** de texte par accident ; il ne sert qu'au zoom. Le bouton du milieu d'une vraie souris garde son rôle. |
@@ -246,6 +246,7 @@ La commande **`dotfiles-guide`** affiche le tutoriel complet ; `dotfiles-guide <
 | 3 doigts ↑ / ↓ | bureau précédent / suivant (`gestures`) |
 | 3 doigts ← / → | faire défiler les colonnes (`gestures`) |
 | Super+L | changer la disposition du bureau : mosaïque, défilement, flottant |
+| Super+Ctrl+F | fenêtre en pleine page ↔ demi-page (`scrolling-layout`) |
 | Clic à 3 doigts maintenu, puis glisser ↑ / ↓ | zoomer / dézoomer (`zoom`) |
 | Double clic à 3 doigts | vue normale ↔ dernier zoom |
 | Super+R, puis flèches | redimensionner la fenêtre (`resize-mode`) |
@@ -311,6 +312,7 @@ dotfiles-guide hyde            # seulement les parties qui parlent de ce mot (nv
 hyde-theme preview             # une page dans le navigateur avec tous les thèmes : captures, couleurs, palette
 hyde-theme list                # la liste des thèmes de la galerie (--refresh pour la mettre à jour)
 hyde-theme install "Bad Blood" --set    # installer un thème et l'appliquer tout de suite
+hyde-theme install "Tundra"   # seulement l'installer : il apparaît dans Super+Ctrl+T
 hyde-theme install "A" "B" --missing    # en installer plusieurs, en sautant ceux déjà là
 hyde-theme installed           # les thèmes HyDE déjà convertis sur cette machine
 hyde-theme remove "Bad Blood"  # en retirer un

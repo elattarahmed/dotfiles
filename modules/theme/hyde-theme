@@ -641,6 +641,10 @@ def main(argv):
                 print(f"  ! {name} : téléchargement impossible ({error.stderr.strip()[:200]})", file=sys.stderr)
         if apply and installed:
             subprocess.run(["omarchy", "theme", "set", installed[-1]], check=False)
+        elif installed and not missing_only:
+            # Installing only adds the theme to the list: say how to see it
+            print(f"\n  Installé, pas appliqué. Pour l'appliquer : omarchy theme set {installed[-1]}"
+                  f"\n  (ou hyde-theme install … --set, ou Super+Ctrl+T pour choisir dans le menu)")
     elif command == "remove":
         for name in args:
             path = THEMES / (name if name.startswith(PREFIX) else slug(name))

@@ -87,8 +87,8 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 | Élément | ✓ | Ce que ça fait, comment s'en servir |
 |---|:-:|---|
 | `scrolling-layout` | ✓ | Disposition **en pages** : chaque nouvelle fenêtre prend **une page entière, sous les autres** (3 doigts ↑/↓ ou Super+Ctrl+↑/↓ pour passer de l'une à l'autre), et les bureaux sont **côte à côte**. **Super+Ctrl+F** passe la fenêtre en demi-page, et inversement. **Super+J** met deux fenêtres **côte à côte sur une même page**, ou les remet l'une sous l'autre. En mosaïque, ces deux raccourcis gardent leur rôle d'Omarchy. Les bureaux qui ont déjà des fenêtres gardent leur disposition : **Super+L** fait passer un bureau en mosaïque, flottant ou pages. |
-| `gestures` | ✓ | **3 doigts ←/→** changent de bureau, **3 doigts ↑/↓** font défiler les pages du bureau. |
-| `zoom` | ✓ | **Zoom façon Mac** : **clic à 3 doigts maintenu**, puis glisser ↑/↓. **Double clic à 3 doigts** : vue normale ↔ dernier zoom. Le zoom revient à la normale pendant le verrouillage, puis se remet. |
+| `gestures` | ✓ | **3 doigts ←/→** changent de bureau, **3 doigts ↑/↓** tournent les pages du bureau (juste après un tap à 3 doigts, ils zooment). |
+| `zoom` | ✓ | **Zoom façon Mac** : **tap (ou clic) à 3 doigts, puis glisser à 3 doigts ↑/↓** dans les 2 secondes, ou **clic à 3 doigts maintenu** puis glisser. **Double clic à 3 doigts** : vue normale ↔ dernier zoom. Le zoom revient à la normale pendant le verrouillage, puis se remet. |
 | `no-middle-paste` | ✓ | Le clic ou le tap à 3 doigts **ne colle jamais** de texte par accident ; il ne sert qu'au zoom. Le bouton du milieu d'une vraie souris garde son rôle. |
 | `natural-scroll` | | **Défilement naturel**, comme sur Mac (le contenu suit les doigts), et plus lent. |
 | `typing-guard` | | **Pendant que tu tapes** (et 0,8 s après), le pointeur ne bouge plus et un effleurement ne clique plus : ta paume ne déplace plus le curseur au milieu d'une phrase. Un vrai clic appuyé passe toujours. |
@@ -244,10 +244,11 @@ La commande **`dotfiles-guide`** affiche le tutoriel complet ; `dotfiles-guide <
 | Super+Ctrl+← / → | bureau précédent / suivant (`workspace-keys`) |
 | Super+Ctrl+↑ / ↓ | page précédente / suivante (`workspace-keys`) |
 | 3 doigts ← / → | bureau précédent / suivant (`gestures`) |
-| 3 doigts ↑ / ↓ | faire défiler les pages (`gestures`) |
+| 3 doigts ↑ / ↓ | page précédente / suivante (`gestures`) |
 | Super+L | changer la disposition du bureau : mosaïque, défilement, flottant |
 | Super+Ctrl+F | fenêtre en pleine page ↔ demi-page (`scrolling-layout`) |
 | Super+J | deux fenêtres l'une sous l'autre ↔ côte à côte sur la même page (`scrolling-layout`) |
+| Tap à 3 doigts, puis glisser à 3 doigts ↑ / ↓ | zoomer / dézoomer (`zoom`) |
 | Clic à 3 doigts maintenu, puis glisser ↑ / ↓ | zoomer / dézoomer (`zoom`) |
 | Double clic à 3 doigts | vue normale ↔ dernier zoom |
 | Super+R, puis flèches | redimensionner la fenêtre (`resize-mode`) |

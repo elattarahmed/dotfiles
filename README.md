@@ -86,7 +86,7 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 
 | Élément | ✓ | Ce que ça fait, comment s'en servir |
 |---|:-:|---|
-| `scrolling-layout` | ✓ | Disposition **en pages** : chaque nouvelle fenêtre prend **une page entière, sous les autres** (3 doigts ↑/↓ ou Super+Ctrl+↑/↓ pour passer de l'une à l'autre), et les bureaux sont **côte à côte**. **Super+Ctrl+F** passe la fenêtre en demi-page pour en voir deux l'une au-dessus de l'autre, et inversement (sur un bureau en mosaïque, il garde son rôle de plein écran en mosaïque). Les bureaux qui ont déjà des fenêtres gardent leur disposition : **Super+L** fait passer un bureau en mosaïque, flottant ou pages. |
+| `scrolling-layout` | ✓ | Disposition **en pages** : chaque nouvelle fenêtre prend **une page entière, sous les autres** (3 doigts ↑/↓ ou Super+Ctrl+↑/↓ pour passer de l'une à l'autre), et les bureaux sont **côte à côte**. **Super+Ctrl+F** passe la fenêtre en demi-page, et inversement. **Super+J** met deux fenêtres **côte à côte sur une même page**, ou les remet l'une sous l'autre. En mosaïque, ces deux raccourcis gardent leur rôle d'Omarchy. Les bureaux qui ont déjà des fenêtres gardent leur disposition : **Super+L** fait passer un bureau en mosaïque, flottant ou pages. |
 | `gestures` | ✓ | **3 doigts ←/→** changent de bureau, **3 doigts ↑/↓** font défiler les pages du bureau. |
 | `zoom` | ✓ | **Zoom façon Mac** : **clic à 3 doigts maintenu**, puis glisser ↑/↓. **Double clic à 3 doigts** : vue normale ↔ dernier zoom. Le zoom revient à la normale pendant le verrouillage, puis se remet. |
 | `no-middle-paste` | ✓ | Le clic ou le tap à 3 doigts **ne colle jamais** de texte par accident ; il ne sert qu'au zoom. Le bouton du milieu d'une vraie souris garde son rôle. |
@@ -247,6 +247,7 @@ La commande **`dotfiles-guide`** affiche le tutoriel complet ; `dotfiles-guide <
 | 3 doigts ↑ / ↓ | faire défiler les pages (`gestures`) |
 | Super+L | changer la disposition du bureau : mosaïque, défilement, flottant |
 | Super+Ctrl+F | fenêtre en pleine page ↔ demi-page (`scrolling-layout`) |
+| Super+J | deux fenêtres l'une sous l'autre ↔ côte à côte sur la même page (`scrolling-layout`) |
 | Clic à 3 doigts maintenu, puis glisser ↑ / ↓ | zoomer / dézoomer (`zoom`) |
 | Double clic à 3 doigts | vue normale ↔ dernier zoom |
 | Super+R, puis flèches | redimensionner la fenêtre (`resize-mode`) |

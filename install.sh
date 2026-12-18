@@ -23,7 +23,7 @@ ITEMS=(
   "ghostty-font|on|Ghostty · texte en taille 11 au lieu de 9"
   "ghostty-tabs|on|Ghostty · Alt+T nouvel onglet · Alt+W fermer l'onglet"
   "resize-mode|off|Super+R puis flèches · redimensionner la fenêtre au clavier · indicateur RESIZE dans la barre"
-  "scrolling-layout|on|Disposition en pages · bureaux côte à côte · fenêtres empilées vers le bas · Super+Ctrl+F pleine page ↔ demi-page · Super+L pour changer un bureau"
+  "scrolling-layout|on|Disposition en pages · bureaux côte à côte · fenêtres empilées vers le bas · Super+Ctrl+F pleine page ↔ demi-page · Super+J côte à côte ↔ l\'une sous l\'autre · Super+L pour changer un bureau"
   "workspace-keys|off|Super+Ctrl+←/→ · bureau précédent/suivant · Super+Ctrl+↑/↓ · page précédente/suivante"
   "macos-keys|off|Alt comme Cmd sur Mac · Alt+C/V/X · Alt+A/Z/S/F/T/W/L/R · Alt+1…9 · Super+Q · Ctrl+Alt+Espace émojis"
   "natural-scroll|off|Pavé tactile · défilement naturel (comme sur Mac) et plus lent"

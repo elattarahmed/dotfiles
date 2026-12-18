@@ -7,6 +7,9 @@
 --   SUPER + CTRL + F   on a scrolling workspace: this window full page <-> half
 --                      page (two one above the other); elsewhere Omarchy's own
 --                      tiled full screen, as before
+--   SUPER + J          on a scrolling workspace: two windows one above the other
+--                      <-> side by side on one page; elsewhere Omarchy's own
+--                      split toggle, as before
 local DIRECTION = "down"
 local TILED_FULLSCREEN = "omarchy-hyprland-window-tiled-fullscreen-toggle"
 
@@ -21,6 +24,37 @@ local function share(win)
   return m.width and win.size.x and win.size.x / (m.width / m.scale)
 end
 
+-- Tiled windows of the active workspace sharing the active window's page:
+-- with pages stacked downwards, the ones at the same height
+local function page_mates(win, ws)
+  local n, below = 0, false
+  for _, w in ipairs(ws:get_windows() or {}) do
+    if w.address ~= win.address and not w.floating and w.at and win.at then
+      if math.abs(w.at.y - win.at.y) < 8 then n = n + 1 end
+      if w.at.y > win.at.y + 8 then below = true end
+    end
+  end
+  return n, below
+end
+
+-- One page with two windows side by side <-> one page each, stacked
+local function toggle_page()
+  local ws, win = hl.get_active_workspace(), hl.get_active_window()
+  if not (ws and win) or ws.tiled_layout ~= "scrolling" then
+    hl.dispatch(hl.dsp.layout("togglesplit"))
+    return
+  end
+  local mates, below = page_mates(win, ws)
+  if mates > 0 then
+    hl.dispatch(hl.dsp.layout("expel"))
+  else
+    -- Take the next page in, or the previous one from the last page
+    hl.dispatch(hl.dsp.layout(below and "consume_or_expel next" or "consume_or_expel prev"))
+  end
+end
+-- For `hyprctl eval "dotfiles_toggle_page()"`
+_G.dotfiles_toggle_page = toggle_page
+
 return function()
   -- A window alone on its workspace stays a full page (column_width), but no
   -- longer forced to fill the screen: SUPER + CTRL + F can halve it too
@@ -28,6 +62,9 @@ return function()
     direction = DIRECTION, column_width = 1.0, explicit_column_widths = "0.5, 1.0",
     fullscreen_on_one_column = false,
   } })
+
+  hl.unbind("SUPER + J")
+  o.bind("SUPER + J", "Side by side / one above the other (split toggle elsewhere)", toggle_page)
 
   hl.unbind("SUPER + CTRL + F")
   o.bind("SUPER + CTRL + F", "Full page / half page (tiled full screen elsewhere)", function()

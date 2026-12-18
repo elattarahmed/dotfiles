@@ -23,14 +23,15 @@ ITEMS=(
   "ghostty-font|on|Ghostty · texte en taille 11 au lieu de 9"
   "ghostty-tabs|on|Ghostty · Alt+T nouvel onglet · Alt+W fermer l'onglet"
   "resize-mode|off|Super+R puis flèches · redimensionner la fenêtre au clavier · indicateur RESIZE dans la barre"
-  "workspace-keys|off|Super+Ctrl+←/→ · workspace précédent/suivant"
+  "scrolling-layout|on|Disposition en pages · bureaux côte à côte · fenêtres empilées vers le bas · Super+Ctrl+F pleine page ↔ demi-page · Super+J côte à côte ↔ l\'une sous l\'autre · Super+L pour changer un bureau"
+  "workspace-keys|off|Super+Ctrl+←/→ · bureau précédent/suivant · Super+Ctrl+↑/↓ · page précédente/suivante"
   "macos-keys|off|Alt comme Cmd sur Mac · Alt+C/V/X · Alt+A/Z/S/F/T/W/L/R · Alt+1…9 · Super+Q · Ctrl+Alt+Espace émojis"
   "natural-scroll|off|Pavé tactile · défilement naturel (comme sur Mac) et plus lent"
   "touchscreen-off|on|Écran tactile désactivé"
   "caps-lock|on|Verr. Maj en vrai Verr. Maj (É È Ç À Ù) · Compose sur Ctrl droit"
-  "gestures|on|Glisser à 3 doigts ←/→ · changer de workspace"
-  "zoom|on|Zoom façon macOS · clic à 3 doigts puis glisser ↑/↓ · remis à zéro pendant le verrouillage"
-  "workspace-animation|on|Animation de glissement entre les workspaces"
+  "gestures|on|Pavé tactile · 3 doigts ←/→ changent de bureau · 3 doigts ↑/↓ tournent les pages (zoom juste après un tap)"
+  "zoom|on|Zoom façon macOS · tap à 3 doigts puis glisser ↑/↓ (ou clic maintenu) · double clic à 3 doigts · remis à zéro pendant le verrouillage"
+  "workspace-animation|on|Animation de glissement entre les bureaux (côte à côte)"
   "rounded-corners|on|Coins légèrement arrondis (8 px) · fenêtres et aussi barre · menus · fenêtres du shell"
   "no-middle-paste|on|Pavé tactile · le clic/tap à 3 doigts ne colle jamais (même avec Maj/Ctrl/Alt) · il ne sert qu'au zoom"
   "plymouth|off|Écran de démarrage (mot de passe du disque) aux couleurs Matte Black"
@@ -78,7 +79,7 @@ ITEMS=(
 )
 
 # Modules in the order they run. Each one reads `selected <id>` for its items.
-MODULES=(git-ssh theme browser zsh ghostty hyprland power-profile adaptive-refresh touchpad-reset zoom-guard screensaver idle builtin-mic session plymouth sudo-notify sudo-prompt omarchy-plugins interstellar-bar airpods whichport input-method lockscreen-layout lockscreen-info neovim rust asm apps ssh-server display control-center guide)
+MODULES=(git-ssh theme browser zsh ghostty hyprland scrolling-layout power-profile adaptive-refresh touchpad-reset zoom-guard screensaver idle builtin-mic session plymouth sudo-notify sudo-prompt omarchy-plugins interstellar-bar airpods whichport input-method lockscreen-layout lockscreen-info neovim rust asm apps ssh-server display control-center guide)
 
 # Modules that run even when only some items are asked for (cheap, and they
 # keep the guide in step with the repo)

@@ -67,7 +67,7 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 | Élément | ✓ | Ce que ça fait, comment s'en servir |
 |---|:-:|---|
 | `macos-keys` | | **Alt fait office de Cmd** du Mac : Alt+C/V/X, Alt+Z, Alt+T/W, Alt+←/→… (liste complète dans l'[aide-mémoire](#aide-mémoire-des-raccourcis)). Dans un terminal, les touches Alt passent telles quelles et Ctrl+C arrête toujours la commande. |
-| `workspace-keys` | | **Super+Ctrl+←/→** : bureau précédent / suivant. |
+| `workspace-keys` | | **Super+Ctrl+←/→** : bureau précédent / suivant (après le dernier, un bureau vide). **Super+Ctrl+↑/↓** : page précédente / suivante du bureau. |
 | `resize-mode` | | **Super+R**, puis les flèches redimensionnent la fenêtre (Maj = plus vite), **Échap** pour finir. « RESIZE » s'allume dans la barre pendant ce temps. |
 | `caps-lock` | ✓ | **Verr. Maj** tape enfin les majuscules accentuées (É, È, Ç, À, Ù). La touche **Compose** est sur **Ctrl droit**. |
 | `ligatures` | ✓ | **AltGr+O → œ**, **AltGr+A → æ** (avec Maj : Œ, Æ). |
@@ -86,8 +86,9 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 
 | Élément | ✓ | Ce que ça fait, comment s'en servir |
 |---|:-:|---|
-| `gestures` | ✓ | **Glisser à 3 doigts ←/→** : change de bureau. |
-| `zoom` | ✓ | **Zoom façon Mac** : clic à 3 doigts, puis glisser à 3 doigts ↑/↓. **Double clic à 3 doigts** : vue normale ↔ dernier zoom. Le zoom revient à la normale pendant le verrouillage, puis se remet. |
+| `scrolling-layout` | ✓ | Disposition **en pages** : chaque nouvelle fenêtre prend **une page entière, sous les autres** (3 doigts ↑/↓ ou Super+Ctrl+↑/↓ pour passer de l'une à l'autre), et les bureaux sont **côte à côte**. **Super+Ctrl+F** passe la fenêtre en demi-page, et inversement. **Super+J** met deux fenêtres **côte à côte sur une même page**, ou les remet l'une sous l'autre. En mosaïque, ces deux raccourcis gardent leur rôle d'Omarchy. Les bureaux qui ont déjà des fenêtres gardent leur disposition : **Super+L** fait passer un bureau en mosaïque, flottant ou pages. |
+| `gestures` | ✓ | **3 doigts ←/→** changent de bureau, **3 doigts ↑/↓** tournent les pages du bureau (juste après un tap à 3 doigts, ils zooment). |
+| `zoom` | ✓ | **Zoom façon Mac** : **tap (ou clic) à 3 doigts, puis glisser à 3 doigts ↑/↓** dans les 2 secondes, ou **clic à 3 doigts maintenu** puis glisser. **Double clic à 3 doigts** : vue normale ↔ dernier zoom. Le zoom revient à la normale pendant le verrouillage, puis se remet. |
 | `no-middle-paste` | ✓ | Le clic ou le tap à 3 doigts **ne colle jamais** de texte par accident ; il ne sert qu'au zoom. Le bouton du milieu d'une vraie souris garde son rôle. |
 | `natural-scroll` | | **Défilement naturel**, comme sur Mac (le contenu suit les doigts), et plus lent. |
 | `typing-guard` | | **Pendant que tu tapes** (et 0,8 s après), le pointeur ne bouge plus et un effleurement ne clique plus : ta paume ne déplace plus le curseur au milieu d'une phrase. Un vrai clic appuyé passe toujours. |
@@ -95,7 +96,7 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 | `touchscreen-off` | ✓ | Désactive l'écran tactile. |
 | `display-scale` | ✓ | Demande l'échelle de l'écran (125 %…) à l'installation. |
 | `rounded-corners` | ✓ | Coins légèrement arrondis (8 px) partout : fenêtres, barre, menus, verrouillage. |
-| `workspace-animation` | ✓ | Les bureaux glissent au lieu d'apparaître d'un coup. |
+| `workspace-animation` | ✓ | Les bureaux glissent de côté, dans le sens du geste. |
 
 <details>
 <summary>Comment ça marche</summary>
@@ -242,8 +243,14 @@ La commande **`dotfiles-guide`** affiche le tutoriel complet ; `dotfiles-guide <
 | Raccourci | Action |
 |---|---|
 | Super+Ctrl+← / → | bureau précédent / suivant (`workspace-keys`) |
+| Super+Ctrl+↑ / ↓ | page précédente / suivante (`workspace-keys`) |
 | 3 doigts ← / → | bureau précédent / suivant (`gestures`) |
-| Clic à 3 doigts, puis glisser à 3 doigts ↑ / ↓ | zoomer / dézoomer (`zoom`) |
+| 3 doigts ↑ / ↓ | page précédente / suivante (`gestures`) |
+| Super+L | changer la disposition du bureau : mosaïque, défilement, flottant |
+| Super+Ctrl+F | fenêtre en pleine page ↔ demi-page (`scrolling-layout`) |
+| Super+J | deux fenêtres l'une sous l'autre ↔ côte à côte sur la même page (`scrolling-layout`) |
+| Tap à 3 doigts, puis glisser à 3 doigts ↑ / ↓ | zoomer / dézoomer (`zoom`) |
+| Clic à 3 doigts maintenu, puis glisser ↑ / ↓ | zoomer / dézoomer (`zoom`) |
 | Double clic à 3 doigts | vue normale ↔ dernier zoom |
 | Super+R, puis flèches | redimensionner la fenêtre (`resize-mode`) |
 | Super+Ctrl+Alt+P | remettre d'aplomb le pavé tactile (`touchpad-reset`) |
@@ -308,6 +315,7 @@ dotfiles-guide hyde            # seulement les parties qui parlent de ce mot (nv
 hyde-theme preview             # une page dans le navigateur avec tous les thèmes : captures, couleurs, palette
 hyde-theme list                # la liste des thèmes de la galerie (--refresh pour la mettre à jour)
 hyde-theme install "Bad Blood" --set    # installer un thème et l'appliquer tout de suite
+hyde-theme install "Tundra"   # seulement l'installer : il apparaît dans Super+Ctrl+T
 hyde-theme install "A" "B" --missing    # en installer plusieurs, en sautant ceux déjà là
 hyde-theme installed           # les thèmes HyDE déjà convertis sur cette machine
 hyde-theme remove "Bad Blood"  # en retirer un

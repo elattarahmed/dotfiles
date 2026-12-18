@@ -3,12 +3,14 @@
 
 # item|feature file|comment in dotfiles.lua
 HYPR_FEATURES=(
-  "workspace-keys|workspace_keys|SUPER + CTRL + LEFT/RIGHT: previous/next workspace"
+  "workspace-keys|workspace_keys|SUPER + CTRL + LEFT/RIGHT: previous/next workspace, UP/DOWN: previous/next page"
   "resize-mode|resize_mode|SUPER + R, then arrows: resize the active window"
   "macos-keys|macos_keys|ALT as Cmd: Alt+C/V/X, Alt+A/Z/S/F/T/W/L/R, Alt+1..9, SUPER + Q, CTRL + ALT + SPACE emojis"
   "clipboard|clipboard_keys|ALT + SHIFT + V: clipboard history with pins"
   "screenshot-keys|screenshot_keys|SUPER + SHIFT + S: screenshot (instead of Google Maps)"
-  "gestures|gestures|3-finger swipe left/right: switch workspace"
+  "scrolling-layout|scrolling_columns|Scrolling layout downwards: a page per window; SUPER + CTRL + F full page <-> half page"
+  "zoom|zoom|3-finger tap then swipe up/down, or click held and drag: zoom like macOS"
+  "gestures|gestures|3-finger swipe left/right: switch workspace, up/down: turn the pages (zoom right after a 3-finger tap)"
   "natural-scroll|natural_scroll|Touchpad: natural (macOS) scrolling, slower"
   "touchscreen-off|touchscreen_off|Touchscreen turned off"
   "adaptive-refresh|adaptive_refresh|VRR on the built-in screen, SUPER + CTRL + ALT + H: live refresh rate"
@@ -17,7 +19,6 @@ HYPR_FEATURES=(
   "typing-guard|typing_guard|Cursor still and taps off while typing, until 0.8 s after the last key; modifiers end it"
   "caps-lock|caps_lock|Real Caps Lock, Compose on Right Ctrl"
   "ligatures|ligatures|AltGr+O types œ (AltGr+Shift+O: Œ) instead of ø"
-  "zoom|zoom|3-finger click, then swipe up/down: zoom like macOS"
   "workspace-animation|workspace_animation|Slide between workspaces"
   "rounded-corners|rounded_corners|Slightly rounded corners (8 px), followed by the Omarchy shell"
   "no-middle-paste|no_middle_paste|3-finger click/tap never pastes, whatever keys are held"

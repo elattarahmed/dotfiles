@@ -3,14 +3,14 @@
 
 # item|feature file|comment in dotfiles.lua
 HYPR_FEATURES=(
-  "workspace-keys|workspace_keys|SUPER + CTRL + LEFT/RIGHT: previous/next workspace, UP/DOWN: previous/next page"
+  "workspace-keys|workspace_keys|SUPER + CTRL + LEFT/RIGHT: previous/next workspace, UP/DOWN: previous/next page (swapped with vertical workspaces)"
   "resize-mode|resize_mode|SUPER + R, then arrows: resize the active window"
   "macos-keys|macos_keys|ALT as Cmd: Alt+C/V/X, Alt+A/Z/S/F/T/W/L/R, Alt+1..9, SUPER + Q, CTRL + ALT + SPACE emojis"
   "clipboard|clipboard_keys|ALT + SHIFT + V: clipboard history with pins"
   "screenshot-keys|screenshot_keys|SUPER + SHIFT + S: screenshot (instead of Google Maps)"
-  "scrolling-layout|scrolling_columns|Scrolling layout downwards: a page per window; SUPER + CTRL + F full page <-> half page"
+  "scrolling-layout|scrolling_columns|Scrolling layout: a page per window; SUPER + CTRL + F full page <-> half page"
   "zoom|zoom|3-finger tap then swipe up/down, or click held and drag: zoom like macOS"
-  "gestures|gestures|3-finger swipe left/right: switch workspace, up/down: turn the pages (zoom right after a 3-finger tap)"
+  "gestures|gestures|3-finger swipe left/right: switch workspace, up/down: turn the pages (swapped with vertical workspaces; up/down zooms right after a 3-finger tap)"
   "natural-scroll|natural_scroll|Touchpad: natural (macOS) scrolling, slower"
   "touchscreen-off|touchscreen_off|Touchscreen turned off"
   "adaptive-refresh|adaptive_refresh|VRR on the built-in screen, SUPER + CTRL + ALT + H: live refresh rate"
@@ -76,6 +76,9 @@ module_hyprland() {
   local touchscreen
   touchscreen=$(detect_touchscreen)
 
+  local workspaces=horizontal
+  selected vertical-workspaces && workspaces=vertical
+
   local entry item feature comment lines=""
   for entry in "${HYPR_FEATURES[@]}"; do
     IFS='|' read -r item feature comment <<<"$entry"
@@ -95,6 +98,10 @@ ${lines}}
 local settings = {
   touchpad = "${touchpad}", -- for zoom and typing_guard, from \`hyprctl devices\`
   touchscreen = "${touchscreen}", -- for touchscreen_off, from \`hyprctl devices\`
+  -- "horizontal": workspaces side by side, pages stacked downwards
+  -- "vertical": workspaces one above the other, pages going right
+  -- (item vertical-workspaces; keys, gestures and animation follow)
+  workspaces = "${workspaces}",
 }
 
 for _, feature in ipairs(features) do

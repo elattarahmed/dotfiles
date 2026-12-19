@@ -319,7 +319,7 @@ Une notification « Session rouverte » s'affiche quand c'est fini.
 
 **Ce qui n'est pas rouvert :** les machines virtuelles QEMU (elles redémarreraient de zéro), les fenêtres d'Omarchy (économiseur, sélecteurs) et les boîtes de dialogue. Pour exclure ou ajouter une application, mets dans `~/.config/dotfiles/session.conf` une ligne `skip: <classe>` ou `unskip: qemu` (`hyprctl clients` donne la classe). `restore: off` désactive la réouverture mais garde l'instantané.
 
-**En disposition pages** (`scrolling-layout`), les pages reviennent dans leur ordre, les fenêtres qui partageaient une page côte à côte, et les demi-pages en demi-page.
+**En disposition pages** (`scrolling-layout`), les pages reviennent dans leur ordre, les fenêtres qui partageaient une page de nouveau ensemble, et les demi-pages en demi-page.
 
 **Le journal.** Chaque réouverture est notée dans `~/.local/state/dotfiles/session.log` : ce qui est lancé, quand la fenêtre s'ouvre et où elle est placée, puis une vérification de l'emplacement réel. Si quelque chose manque, la notification le nomme (« Session rouverte en partie »).
 

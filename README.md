@@ -337,6 +337,7 @@ omarchy launch screensaver force   # voir l'économiseur tout de suite
 
 ```bash
 dotfiles-session show          # ce qui sera rouvert au prochain démarrage
+dotfiles-session log           # ce que la dernière réouverture a fait, fenêtre par fenêtre (--all : tout)
 dotfiles-session save          # enregistrer la session tout de suite
 dotfiles-session clear         # ne rien rouvrir au prochain démarrage (une fois)
 dotfiles-session restore       # rouvrir maintenant la session enregistrée

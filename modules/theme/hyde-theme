@@ -24,6 +24,9 @@ replace one of Omarchy's own themes with the same name.
 """
 
 import colorsys
+import pty
+import select
+import time
 import json
 import os
 import re
@@ -59,6 +62,120 @@ def slug(name):
     return PREFIX + plain(name).replace(" ", "-")
 
 
+# --- Progress --------------------------------------------------------------
+# On stderr, so `hyde-theme list` output stays clean. In a terminal, a live
+# bar redraws the same line; elsewhere (a pipe, a log) one line per step.
+
+TTY = sys.stderr.isatty()
+BAR = 24
+
+
+def human(n):
+    for unit in ("o", "Ko", "Mo", "Go"):
+        if n < 1024 or unit == "Go":
+            return f"{n:.0f} {unit}" if unit == "o" else f"{n:.1f} {unit}".replace(".", ",")
+        n /= 1024
+
+
+class Step:
+    """One step of the work: `… label`, then a bar while it runs, then ✓."""
+
+    def __init__(self, label, indent="    "):
+        self.label, self.indent, self.started, self.last = label, indent, time.monotonic(), 0.0
+        self._draw(None, "")
+        if not TTY:
+            print(f"{indent}… {label}", file=sys.stderr, flush=True)
+
+    def _draw(self, fraction, detail):
+        if not TTY:
+            return
+        if fraction is None:
+            line = f"{self.indent}… {self.label}" + (f"  {detail}" if detail else "")
+        else:
+            filled = int(max(0.0, min(1.0, fraction)) * BAR)
+            line = f"{self.indent}[{'█' * filled}{'░' * (BAR - filled)}] {fraction * 100:3.0f} %  {self.label}" + (f"  {detail}" if detail else "")
+        print(f"\r\033[K{line}", end="", file=sys.stderr, flush=True)
+
+    def update(self, fraction=None, detail=""):
+        now = time.monotonic()
+        if now - self.last >= 0.08 or (fraction is not None and fraction >= 1):
+            self._draw(fraction, detail)
+            self.last = now
+
+    def done(self, detail=""):
+        took = time.monotonic() - self.started
+        tail = f"  {detail}" if detail else ""
+        tail += f"  ({took:.1f} s)".replace(".", ",") if took >= 1 else ""
+        if TTY:
+            print(f"\r\033[K{self.indent}✓ {self.label}{tail}", file=sys.stderr, flush=True)
+        else:
+            print(f"{self.indent}✓ {self.label}{tail}", file=sys.stderr, flush=True)
+
+    def fail(self, detail=""):
+        print(("\r\033[K" if TTY else "") + f"{self.indent}✗ {self.label}" + (f"  {detail}" if detail else ""),
+              file=sys.stderr, flush=True)
+
+
+GIT_PHASES = {
+    "Counting objects": "comptage", "Compressing objects": "compression",
+    "Receiving objects": "réception", "Resolving deltas": "assemblage", "Updating files": "écriture",
+}
+GIT_LINE = re.compile(r"(?:remote: )?(Counting objects|Compressing objects|Receiving objects|"
+                      r"Resolving deltas|Updating files):\s+(\d+)%(?:.*?,\s*([\d.]+ [KMG]iB))?")
+
+
+def git_progress(args, step, cwd=None):
+    """git with its progress shown in `step`'s bar. git only reports progress
+    to a terminal, so its stderr is a pseudo-terminal read here."""
+    master, slave = pty.openpty()
+    proc = subprocess.Popen(["git", *args], cwd=cwd, stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL, stderr=slave)
+    os.close(slave)
+    buf, tail = b"", []
+    while True:
+        ready, _, _ = select.select([master], [], [], 0.2)
+        if ready:
+            try:
+                chunk = os.read(master, 4096)
+            except OSError:
+                chunk = b""
+            if not chunk:
+                break
+            buf += chunk
+            *parts, buf = re.split(rb"[\r\n]", buf)
+            for part in parts:
+                text = part.decode(errors="replace").strip()
+                if not text:
+                    continue
+                tail = (tail + [text])[-5:]
+                m = GIT_LINE.search(text)
+                if m:
+                    detail = GIT_PHASES[m.group(1)] + (f" · {m.group(3).replace('MiB', 'Mo').replace('KiB', 'Ko').replace('GiB', 'Go').replace('.', ',')}" if m.group(3) else "")
+                    step.update(int(m.group(2)) / 100, detail)
+        elif proc.poll() is not None:
+            break
+    os.close(master)
+    if proc.wait() != 0:
+        raise subprocess.CalledProcessError(proc.returncode, ["git", *args], stderr="\n".join(tail))
+
+
+def fetch_url(url, step, timeout=60):
+    """The bytes at url, with a bar when the size is known."""
+    with urllib.request.urlopen(url, timeout=timeout) as response:
+        total = int(response.headers.get("Content-Length") or 0)
+        data = bytearray()
+        while True:
+            chunk = response.read(65536)
+            if not chunk:
+                break
+            data += chunk
+            if total:
+                step.update(len(data) / total, f"{human(len(data))} / {human(total)}")
+            else:
+                step.update(None, human(len(data)))
+    return bytes(data)
+
+
 # --- Gallery ---------------------------------------------------------------
 
 def gallery(refresh=False):
@@ -66,8 +183,13 @@ def gallery(refresh=False):
     CACHE.mkdir(parents=True, exist_ok=True)
     readme = CACHE / "README.md"
     if refresh or not readme.exists():
-        with urllib.request.urlopen(f"{GALLERY_RAW}/README.md", timeout=30) as response:
-            readme.write_bytes(response.read())
+        step = Step("Liste des thèmes de la galerie HyDE", indent="")
+        try:
+            readme.write_bytes(fetch_url(f"{GALLERY_RAW}/README.md", step, timeout=30))
+        except Exception as error:
+            step.fail(str(error))
+            raise
+        step.done()
     text = readme.read_text(encoding="utf-8")
 
     descriptions = {}
@@ -114,10 +236,12 @@ def fetch(url, workdir):
     subpath = "/".join(urllib.parse.unquote(p) for p in parts[4:]) if branch else ""
 
     clone = workdir / "repo"
-    args = ["clone", "--quiet", "--depth", "1", "--filter=blob:none", "--no-checkout"]
+    args = ["clone", "--progress", "--depth", "1", "--filter=blob:none", "--no-checkout"]
     if branch:
         args += ["--branch", branch]
-    git(*args, repo, str(clone))
+    step = Step(f"Dépôt du thème ({parts[0]}/{parts[1]})")
+    git_progress([*args, repo, str(clone)], step)
+    step.done()
 
     # The tree is known without downloading any file: pick the theme folder
     files = git("-c", "core.quotePath=false", "ls-tree", "-r", "--name-only", "HEAD", cwd=clone).splitlines()
@@ -131,7 +255,10 @@ def fetch(url, workdir):
     folder = candidates[0]
 
     git("sparse-checkout", "set", "--no-cone", f"/{folder}/", cwd=clone)
-    git("checkout", "--quiet", cwd=clone)
+    step = Step("Fichiers du thème (couleurs, fonds d'écran)")
+    git_progress(["checkout", "--progress"], step, cwd=clone)
+    size = sum(f.stat().st_size for f in (clone / folder).rglob("*") if f.is_file())
+    step.done(human(size))
     return clone / folder
 
 
@@ -265,9 +392,12 @@ def colors_toml(colors, theme):
 
 # --- Install ---------------------------------------------------------------
 
-def download(url, dest):
-    with urllib.request.urlopen(url, timeout=60) as response:
-        dest.write_bytes(response.read())
+def download(url, dest, step=None):
+    if step:
+        dest.write_bytes(fetch_url(url, step))
+    else:
+        with urllib.request.urlopen(url, timeout=60) as response:
+            dest.write_bytes(response.read())
 
 
 def install(theme):
@@ -275,7 +405,9 @@ def install(theme):
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         folder = fetch(theme["url"], tmp)
+        step = Step("Couleurs converties pour Omarchy")
         colors = palette(folder)
+        step.done(f"accent {colors['accent']}")
 
         staging = tmp / "theme"
         backgrounds = staging / "backgrounds"
@@ -283,22 +415,27 @@ def install(theme):
         (staging / "colors.toml").write_text(colors_toml(colors, theme))
 
         count = 0
+        step = Step("Fonds d'écran")
         for image in sorted((folder / "wallpapers").glob("*")) if (folder / "wallpapers").is_dir() else []:
             if image.suffix.lower() in IMAGES and image.is_file() and not image.is_symlink():
                 shutil.copy(image, backgrounds / re.sub(r"\s+", "-", image.name))
                 count += 1
-        if not count:
-            print(f"  ! {theme['name']} : pas de fond d'écran dans le thème", file=sys.stderr)
+        if count:
+            step.done(f"{count} image{'s' if count > 1 else ''}")
+        else:
+            step.fail("aucun dans le thème")
 
         preview = tmp / ("preview" + Path(theme["preview"]).suffix)
+        step = Step("Aperçu de la galerie")
         try:
-            download(f"{GALLERY_RAW}/{theme['preview']}", preview)
+            download(f"{GALLERY_RAW}/{theme['preview']}", preview, step)
             if preview.suffix.lower() == ".png":
                 shutil.copy(preview, staging / "preview.png")
             elif shutil.which("magick"):
                 subprocess.run(["magick", f"{preview}[0]", str(staging / "preview.png")], check=True)
+            step.done()
         except Exception:
-            pass
+            step.fail("indisponible (le thème s'installe quand même)")
 
         if dest.exists():
             shutil.rmtree(dest)
@@ -319,11 +456,15 @@ PREVIEW_PAGE = CACHE / "preview" / "index.html"
 def local_gallery(refresh=False):
     """The gallery repo on disk (its screenshots): cloned once, shallow."""
     if not (GALLERY_DIR / "README.md").exists():
-        print(f"Copie locale de la galerie HyDE dans {GALLERY_DIR} (une seule fois, quelques centaines de Mo)…")
+        print(f"Copie locale de la galerie HyDE (une seule fois, quelques centaines de Mo) : {GALLERY_DIR}", file=sys.stderr)
         GALLERY_DIR.parent.mkdir(parents=True, exist_ok=True)
-        git("clone", "--depth", "1", f"{GALLERY_REPO}.git", str(GALLERY_DIR))
+        step = Step("Téléchargement de la galerie", indent="  ")
+        git_progress(["clone", "--progress", "--depth", "1", f"{GALLERY_REPO}.git", str(GALLERY_DIR)], step)
+        step.done()
     elif refresh and not GALLERY_DIR.is_symlink() and (GALLERY_DIR / ".git").exists():
-        git("pull", "--ff-only", "--depth", "1", cwd=GALLERY_DIR)
+        step = Step("Mise à jour de la galerie", indent="  ")
+        git_progress(["pull", "--progress", "--ff-only", "--depth", "1"], step, cwd=GALLERY_DIR)
+        step.done()
     return GALLERY_DIR
 
 
@@ -376,6 +517,7 @@ def shot_uris(folder, first):
 
 def preview(refresh=False, open_page=True):
     gallery_dir = local_gallery(refresh)
+    step = Step("Page d'aperçu", indent="  ")
     text = (gallery_dir / "README.md").read_text(encoding="utf-8")
     active = current_theme()
     themes = []
@@ -404,7 +546,8 @@ def preview(refresh=False, open_page=True):
     PREVIEW_PAGE.parent.mkdir(parents=True, exist_ok=True)
     PREVIEW_PAGE.write_text(PREVIEW_HTML.replace("/*DATA*/[]", data), encoding="utf-8")
     shots = sum(len(t["shots"]) for t in themes)
-    print(f"  ✓ {len(themes)} thèmes, {shots} captures → {PREVIEW_PAGE}")
+    step.done(f"{len(themes)} thèmes, {shots} captures")
+    print(f"  → {PREVIEW_PAGE}")
     if open_page:
         if shutil.which("xdg-open") and os.environ.get("WAYLAND_DISPLAY", os.environ.get("DISPLAY")):
             subprocess.Popen(["xdg-open", PREVIEW_PAGE.as_uri()], stdout=subprocess.DEVNULL,
@@ -631,14 +774,18 @@ def main(argv):
             die("install attend au moins un nom de thème")
         themes = gallery()
         installed = []
-        for name in names:
-            theme = find(themes, name)
-            if missing_only and (THEMES / slug(theme["name"])).exists():
-                continue
+        todo = [find(themes, name) for name in names]
+        if missing_only:
+            todo = [t for t in todo if not (THEMES / slug(t["name"])).exists()]
+        for n, theme in enumerate(todo, 1):
+            counter = f"[{n}/{len(todo)}] " if len(todo) > 1 else ""
+            print(f"{counter}{theme['name']}", file=sys.stderr, flush=True)
             try:
                 installed.append(install(theme))
             except subprocess.CalledProcessError as error:
-                print(f"  ! {name} : téléchargement impossible ({error.stderr.strip()[:200]})", file=sys.stderr)
+                print(f"  ! {theme['name']} : téléchargement impossible ({(error.stderr or '').strip()[:200]})", file=sys.stderr)
+            except OSError as error:
+                print(f"  ! {theme['name']} : {error}", file=sys.stderr)
         if apply and installed:
             subprocess.run(["omarchy", "theme", "set", installed[-1]], check=False)
         elif installed and not missing_only:

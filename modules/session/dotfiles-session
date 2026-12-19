@@ -7,6 +7,8 @@
                               reopen the saved session (or FILE) now
   dotfiles-session show       what the snapshot holds
   dotfiles-session clear      nothing reopens at the next login (once)
+  dotfiles-session log [--all]
+                              what the last reopening did, window by window
   dotfiles-session map        find the window of tabs opened before this was
                               installed (shows each tab for a moment)
 
@@ -25,6 +27,14 @@ Ghostty doesn't say which tab is in which window: each zsh tab tells it
 (~/.zshrc, the window it is focused in), and a reopened tab takes its folder
 and program from the queue this writes (see the zshrc).
 
+On a workspace with the scrolling layout (pages, see scrolling_columns.lua) the
+pages come back in their order, with the windows that shared one side by side
+and the half pages half.
+
+Everything a reopening does goes to ~/.local/state/dotfiles/session.log: each
+window started, opened and placed, or why it wasn't, then a check of where the
+windows really are. The notification at the end names what is missing.
+
 Settings: ~/.config/dotfiles/session.conf (`skip: <class>` lines, `restore: off`).
 """
 
@@ -33,11 +43,13 @@ import os
 import queue
 import re
 import shlex
+import shutil
 import socket
 import subprocess
 import sys
 import threading
 import time
+import traceback
 from pathlib import Path
 
 HOME = Path.home()
@@ -46,6 +58,8 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / "dotfiles" 
 RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) / "dotfiles-session"
 SURFACES = RUNTIME / "surfaces"
 QUEUE = RUNTIME / "queue"
+LOG = STATE.with_name("session.log")
+LOG_MAX = 300_000    # bytes; the previous file is kept as session.log.1
 SKIP_NEXT = STATE.with_name("session.skip-next")   # `clear`: don't reopen at next login
 
 GHOSTTY = "com.mitchellh.ghostty"
@@ -61,8 +75,73 @@ WINDOW_EVENTS = ("openwindow", "closewindow", "movewindow", "movewindowv2", "cha
                  "fullscreen", "pin", "moveworkspace", "moveworkspacev2")
 
 
+LAUNCH_LIMIT = 120   # seconds an app has to open its window at login
+SETTLE = 15          # seconds its window must last: an updater's splash closes sooner
+STABLE = 2           # seconds without a new window on a workspace before ordering its pages
+TEMP_WORKSPACE = "special:dotfiles-session"   # windows pass through it to be reordered
+
+
 def log(*parts):
-    print("dotfiles-session:", *parts, file=sys.stderr, flush=True)
+    """To the journal, and to the log file `dotfiles-session log` shows."""
+    line = " ".join(str(p) for p in parts)
+    print("dotfiles-session:", line, file=sys.stderr, flush=True)
+    try:
+        LOG.parent.mkdir(parents=True, exist_ok=True)
+        if LOG.exists() and LOG.stat().st_size > LOG_MAX:
+            LOG.replace(LOG.with_name("session.log.1"))
+        with open(os.open(LOG, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600), "a", encoding="utf-8") as f:
+            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')}  {line}\n")
+    except OSError:
+        pass
+
+
+# --- Commands -----------------------------------------------------------------
+
+# A folder named after a version, gone after the app's next update
+VERSION_DIR = re.compile(r"^(?:app-|v)?\d+(?:\.\d+)+$")
+# Flags a running browser shows that would reopen it without any window
+WINDOWLESS = {"--no-startup-window", "--keep-alive-for-test"}
+LAUNCHERS = {"/opt/brave-bin/brave": "/usr/bin/brave"}
+
+
+def clean_cmd(argv):
+    """The command to start an app again, from what its process shows.
+
+    Chromium and Electron rewrite their command line as one string, browsers
+    add flags that open no window, and self-updating apps (Discord) run from a
+    folder named after their version, replaced at each update: those go through
+    their launcher in PATH instead."""
+    argv = list(argv)
+    if not argv:
+        return argv
+    if " " in argv[0] and not os.path.exists(argv[0]):
+        words = argv[0].split(" ")
+        cut = next((i for i in range(len(words), 0, -1)
+                    if os.path.isfile(" ".join(words[:i])) or shutil.which(" ".join(words[:i]))), 1)
+        argv = [" ".join(words[:cut])] + [w for w in words[cut:] if w] + argv[1:]
+    argv = [argv[0]] + [a for a in argv[1:] if a not in WINDOWLESS]
+    if argv[-2:] == ["--url", "--"]:
+        argv = argv[:-2]
+    launcher = LAUNCHERS.get(argv[0])
+    if launcher and os.path.isfile(launcher):
+        argv[0] = launcher
+    path = Path(argv[0])
+    if any(VERSION_DIR.match(part) for part in path.parts[:-1]):
+        found = shutil.which(path.name.lower()) or shutil.which(path.name)
+        if found:
+            argv[0] = found
+    return argv
+
+
+def already_running(cmd):
+    """Whether this command runs already (started by the desktop's autostart).
+    A browser kept alive without a window doesn't count: it has to open one."""
+    for pid in processes():
+        raw = cmdline(pid)
+        if raw and os.path.basename(raw[0].split(" ")[0]).lower() == os.path.basename(cmd[0]).lower() \
+                and not any(flag in " ".join(raw) for flag in WINDOWLESS) and clean_cmd(raw) == cmd:
+            return True
+    return False
 
 
 # --- Hyprland -----------------------------------------------------------------
@@ -74,6 +153,14 @@ def hypr_socket(name):
 def hyprctl_json(what):
     out = subprocess.run(["hyprctl", "-j", what], capture_output=True, text=True, timeout=5).stdout
     return json.loads(out or "null")
+
+
+def hyprctl_json_option(name):
+    out = subprocess.run(["hyprctl", "-j", "getoption", name], capture_output=True, text=True, timeout=5).stdout
+    try:
+        return json.loads(out).get("str")
+    except ValueError:
+        return None
 
 
 def dispatch(expr):
@@ -234,9 +321,29 @@ def map_tabs():
     return done
 
 
+def strip_axis():
+    """Which coordinate pages follow each other along: 1 (down/up) or 0."""
+    return 1 if (hyprctl_json_option("scrolling:direction") or "right") in ("down", "up") else 0
+
+
+def share(window, axis, monitors):
+    """The part of its screen a window takes along the strip, snapped to the
+    usual page sizes."""
+    m = next((m for m in monitors if m.get("id") == window.get("monitor")), monitors[0] if monitors else None)
+    if not m or not window.get("size"):
+        return 1.0
+    left, top, right, bottom = (m.get("reserved") or [0, 0, 0, 0])[:4]
+    room = (m["height"] / m["scale"] - top - bottom) if axis else (m["width"] / m["scale"] - left - right)
+    part = window["size"][axis] / room if room > 0 else 1.0
+    return min((1 / 3, 0.5, 2 / 3, 1.0), key=lambda size: abs(size - part))
+
+
 def snapshot():
     skip, _ = settings()
     clients = hyprctl_json("clients") or []
+    monitors = hyprctl_json("monitors") or []
+    layouts = {w["name"]: w.get("tiledLayout", "") for w in (hyprctl_json("workspaces") or [])}
+    axis = strip_axis()
     tabs = ghostty_tabs()
     windows = []
     for c in clients:
@@ -248,22 +355,25 @@ def snapshot():
             "at": c.get("at"), "size": c.get("size"), "fullscreen": c.get("fullscreen", 0),
             "pinned": c.get("pinned", False), "pid": c["pid"],
         }
+        if layouts.get(window["workspace"]) == "scrolling" and not window["floating"]:
+            window["share"] = round(share(c, axis, monitors), 3)
         if c["class"] == GHOSTTY:
             window["tabs"] = [{"cwd": t["cwd"], "command": t["command"]} for t in tabs.get(c["address"], [])] \
                 or [{"cwd": str(HOME), "command": ""}]
         else:
-            window["cmd"] = cmdline(c["pid"])
+            window["cmd"] = clean_cmd(cmdline(c["pid"]))
             window["cwd"] = cwd(c["pid"])
             if not window["cmd"]:
                 continue
         windows.append(window)
 
     def order(w):
-        ws = w["workspace"]
+        ws, at = w["workspace"], w["at"] or [0, 0]
+        along = axis if layouts.get(ws) == "scrolling" else 0   # pages: in the order they follow each other
         return (0 if ws.lstrip("-").isdigit() else 1, int(ws) if ws.lstrip("-").isdigit() else 0, ws,
-                (w["at"] or [0, 0])[0], (w["at"] or [0, 0])[1])
+                at[along], at[1 - along])
     windows.sort(key=order)
-    return {"version": 1, "instance": os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", ""),
+    return {"version": 2, "axis": axis, "layouts": layouts, "instance": os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", ""),
             "saved": time.strftime("%Y-%m-%d %H:%M:%S"), "windows": windows}
 
 
@@ -297,14 +407,62 @@ def write_snapshot(snap):
 
 # --- Restore ------------------------------------------------------------------
 
+def pages(windows, axis):
+    """Windows grouped in pages: the same place along the strip, in order."""
+    groups = []
+    for w in sorted(windows, key=lambda w: (w["at"][axis], w["at"][1 - axis])):
+        if groups and abs(groups[-1][0]["at"][axis] - w["at"][axis]) < 8:
+            groups[-1].append(w)
+        else:
+            groups.append([w])
+    return groups
+
+
+def wait_until(test, timeout=1.5):
+    """Hyprland answers a dispatch before it has taken effect: look, don't guess."""
+    end = time.time() + timeout
+    while time.time() < end:
+        if test():
+            return True
+        time.sleep(0.04)
+    return False
+
+
+def focus_window(address):
+    dispatch(f'hl.dsp.focus({{ window = "address:{address}" }})')
+    ok = wait_until(lambda: (hyprctl_json("activewindow") or {}).get("address") == address)
+    time.sleep(0.1)   # the layout follows the focus a frame later
+    return ok
+
+
+def window_is_on(address, ws):
+    return any(c["address"] == address and c["workspace"]["name"] == ws for c in (hyprctl_json("clients") or []))
+
+
+def label(window):
+    return "Ghostty" if window["class"] == GHOSTTY else window["class"]
+
+
 class Restorer:
-    def __init__(self, snap):
-        self.snap = snap
-        self.apps = []           # saved non-terminal windows still waiting for theirs
-        self.lock = threading.Lock()
+    """One reopening. `login` is False for `dotfiles-session restore` typed
+    mid-session: windows already open are then left alone."""
+
+    def __init__(self, snap, login):
+        self.snap, self.login = snap, login
+        self.lock = threading.RLock()
+        self.waiting = []        # saved app windows still waiting for theirs
+        self.placed = {}         # address -> saved window, once placed
+        self.placed_at = {}      # address -> when
         self.placing = 0         # windows being placed right now
+        self.closed = set()      # saved windows (id) whose window closed again
+        self.procs = []          # (saved window, process)
+        self.arranged = {}       # workspace -> the windows its pages were built with
         self.ghostty_opened = queue.Queue()
         self.known = {c["address"] for c in (hyprctl_json("clients") or [])}
+        self.start = time.time()
+
+    def since(self):
+        return f"{time.time() - self.start:.1f} s".replace(".", ",")
 
     def place(self, address, window):
         target = f'window = "address:{address}"'
@@ -317,6 +475,10 @@ class Restorer:
             dispatch(f'hl.dsp.window.fullscreen({{ mode = "{mode}", action = "set", {target} }})')
         if window.get("pinned"):
             dispatch(f"hl.dsp.window.pin({{ {target} }})")
+        with self.lock:
+            self.placed[address] = window
+            self.placed_at[address] = time.time()
+        log(f"  ✓ {label(window)} → bureau {window['workspace']} (après {self.since()})")
 
     def place_geometry(self, address, window):
         if not (window.get("floating") and window.get("size") and window.get("at")):
@@ -332,18 +494,23 @@ class Restorer:
         _, _, rest = rest.partition(",")
         klass, _, title = rest.partition(",")
         address = "0x" + address
-        if address in self.known:
-            return
-        self.known.add(address)
+        with self.lock:
+            if address in self.known:
+                return
+            self.known.add(address)
         if klass == GHOSTTY:
             self.ghostty_opened.put(address)
             return
+        self.adopt(address, klass, title)
+
+    def adopt(self, address, klass, title):
+        """Give a window to the saved one it stands for, if any."""
         with self.lock:
-            matches = [w for w in self.apps if klass in (w["class"], w["initialClass"])]
+            matches = [w for w in self.waiting if klass in (w["class"], w["initialClass"])]
             if not matches:
                 return
             window = next((w for w in matches if w["title"] == title), matches[0])
-            self.apps.remove(window)
+            self.waiting.remove(window)
             self.placing += 1
         try:
             # Let the app map at its own place first, then move it
@@ -354,42 +521,75 @@ class Restorer:
             if window.get("floating"):
                 time.sleep(1.2)
                 self.place_geometry(address, window)
+        except Exception as e:
+            log(f"  ✗ {label(window)} : placement impossible ({e})")
         finally:
             with self.lock:
                 self.placing -= 1
+
+    def on_close(self, data):
+        """An app's splash or updater window gives its place back: the real
+        window comes next (Discord updates itself, then starts over)."""
+        address = "0x" + data.strip()
+        with self.lock:
+            self.known.discard(address)   # Hyprland gives it to a later window
+            window = self.placed.get(address)
+            if not window or window["class"] == GHOSTTY:
+                return
+            del self.placed[address]
+            self.closed.add(id(window))
+            self.waiting.append(window)
+        log(f"  · {label(window)} : fenêtre refermée, sa place est gardée pour la suivante (après {self.since()})")
 
     def listen(self):
         try:
             for name, data in events():
                 if name == "openwindow":
                     threading.Thread(target=self.on_open, args=(data,), daemon=True).start()
-        except OSError:
-            pass
+                elif name == "closewindow":
+                    self.on_close(data)
+        except OSError as e:
+            log("  ✗ événements de Hyprland perdus :", e)
 
     def launch_apps(self):
-        running = {tuple(cmdline(pid)) for pid in processes()}
         launched = set()
         for window in self.snap["windows"]:
             if window["class"] == GHOSTTY:
                 continue
-            cmd = window["cmd"]
+            cmd = clean_cmd(window["cmd"])
             # One process can hold several windows (a browser): start it once
             key = (window["pid"], tuple(cmd))
             if key in launched:
                 with self.lock:
-                    self.apps.append(window)
+                    self.waiting.append(window)
                 continue
-            if tuple(cmd) in running:
+            running = already_running(cmd)
+            if running and not self.login:
+                log(f"  · {label(window)} : déjà ouverte, laissée où elle est")
                 continue
             launched.add(key)
+            if not running and not (os.path.isfile(cmd[0]) or shutil.which(cmd[0])):
+                log(f"  ✗ {label(window)} : programme introuvable ({cmd[0]})")
+                window["_failed"] = "programme introuvable"
+                continue
             with self.lock:
-                self.apps.append(window)
+                self.waiting.append(window)
+            if running:
+                log(f"  · {label(window)} : déjà lancée à la connexion, j'attends sa fenêtre")
+                continue
             folder = window["cwd"] if os.path.isdir(window["cwd"]) else str(HOME)
             try:
-                subprocess.Popen(["uwsm-app", "--", *cmd], cwd=folder, start_new_session=True,
-                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                proc = subprocess.Popen(["uwsm-app", "--", *cmd], cwd=folder, start_new_session=True,
+                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                self.procs.append((window, proc))
+                log(f"  · {label(window)} : lancée ({shlex.join(cmd)[:160]})")
             except OSError as e:
-                log("impossible de relancer", cmd[0], e)
+                log(f"  ✗ {label(window)} : lancement impossible ({e})")
+        if self.login:
+            # Windows the autostart opened before this listened
+            for c in hyprctl_json("clients") or []:
+                if c["address"] in self.known and c.get("mapped") and c["class"] != GHOSTTY:
+                    self.adopt(c["address"], c["class"], c.get("title", ""))
 
     def claimed(self):
         return len([f for f in QUEUE.glob("*.tab")])
@@ -426,43 +626,182 @@ class Restorer:
             try:
                 address = self.ghostty_opened.get(timeout=10)
             except queue.Empty:
-                log("Ghostty n'a pas ouvert de fenêtre")
+                log("  ✗ Ghostty n'a pas ouvert de fenêtre en 10 s")
                 break
             self.place(address, window)
-            self.wait_claim(pending)
+            opened = 1 if self.wait_claim(pending) else 0
             for _ in tabs[1:]:
                 pending = self.claimed()
                 dispatch(f'hl.dsp.focus({{ window = "address:{address}" }})')
                 time.sleep(0.2)
                 subprocess.run(["ghostty", "+new-tab"], capture_output=True, timeout=5)
                 if not self.wait_claim(pending):
-                    log("un onglet ne s'est pas ouvert")
                     break
+                opened += 1
+            if opened == len(tabs):
+                log(f"    {opened} onglet(s) rouvert(s)")
+            else:
+                log(f"  ✗ Ghostty (bureau {window['workspace']}) : {opened} onglet(s) rouvert(s) sur {len(tabs)}")
         for f in QUEUE.glob("*.tab"):
             f.unlink()
+
+    # --- Pages (scrolling layout) ---
+
+    def windows_on(self, ws):
+        """Identity of the windows placed on ws. The address alone isn't enough:
+        Hyprland gives a closed window's address to the next one."""
+        with self.lock:
+            return {(a, self.placed_at[a]) for a, w in self.placed.items() if w["workspace"] == ws}
+
+    def wanted_pages(self, ws):
+        """[[address, ...], ...] for the saved windows of ws that are open."""
+        axis = self.snap.get("axis", strip_axis())
+        with self.lock:
+            mine = [dict(w, _address=a) for a, w in self.placed.items()
+                    if w["workspace"] == ws and not w.get("floating") and w.get("at")]
+        return pages(mine, axis)
+
+    def actual_pages(self, addresses, axis):
+        clients = [c for c in (hyprctl_json("clients") or []) if c["address"] in addresses]
+        return [[c["address"] for c in page] for page in pages(clients, axis)]
+
+    def arrange(self, ws, again=True):
+        """Put the pages of ws back in order, windows that shared a page side
+        by side, half pages half."""
+        there = self.windows_on(ws)
+        self.arranged[ws] = there
+        wanted = self.wanted_pages(ws)
+        everyone = [w for page in wanted for w in page]
+        addresses = {w["_address"] for w in everyone}
+        layout = next((w.get("tiledLayout") for w in (hyprctl_json("workspaces") or []) if w["name"] == ws), None)
+        if layout != "scrolling" or not everyone or any(w.get("fullscreen") for w in everyone):
+            return
+        shared = [p for p in wanted if len(p) > 1]
+        sized = [w for p in wanted for w in p[:1] if w.get("share", 1.0) < 0.99]
+        order = [[w["_address"] for w in p] for p in wanted]
+        if len(everyone) < 2 and not sized:
+            return
+        if self.actual_pages(addresses, strip_axis()) != order:
+            # A window moved to a workspace goes after the last one moved there
+            sequence = [w["_address"] for p in wanted for w in (reversed(p) if len(p) == 2 else p)]
+            for target in (TEMP_WORKSPACE, ws):
+                for address in sequence:
+                    dispatch(f'hl.dsp.window.move({{ workspace = {lua_string(target)}, follow = false, window = "address:{address}" }})')
+                    wait_until(lambda: window_is_on(address, target))
+                    time.sleep(0.05)
+        if shared or sized:
+            # These only act on the focused window: look away, then come back
+            before = hyprctl_json("activewindow") or {}
+            screen = hyprctl_json("activeworkspace") or {}
+            for page in shared:
+                if len(page) > 2:
+                    log(f"  ! bureau {ws} : {len(page)} fenêtres partageaient une page, remises une par page")
+                    continue
+                # The page taken in lands on the left, so the right one takes
+                both = [w["_address"] for w in page]
+                if both in self.actual_pages(addresses, strip_axis()):
+                    continue
+                focus_window(page[1]["_address"])
+                dispatch('hl.dsp.layout("consume_or_expel next")')
+                wait_until(lambda: both in self.actual_pages(addresses, strip_axis()))
+            for w in sized:
+                focus_window(w["_address"])
+                dispatch(f'hl.dsp.layout("colresize {w["share"]}")')
+                time.sleep(0.15)
+            if screen.get("name"):
+                dispatch(f"hl.dsp.focus({{ workspace = {lua_string(screen['name'])} }})")
+            if before.get("address"):
+                dispatch(f'hl.dsp.focus({{ window = "address:{before["address"]}" }})')
+        time.sleep(0.4)
+        if self.windows_on(ws) != there:
+            return   # a window came or went meanwhile: done again once it settles
+        if self.actual_pages(addresses, strip_axis()) == order:
+            log(f"  ✓ bureau {ws} : {len(wanted)} page(s) dans l'ordre"
+                + (f", {len(shared)} partagée(s)" if shared else "") + (f", {len(sized)} réduite(s)" if sized else ""))
+        elif again:
+            self.arrange(ws, again=False)
+        else:
+            log(f"  ✗ bureau {ws} : les pages ne sont pas dans l'ordre enregistré")
+
+    def arrange_ready(self, force=False):
+        """Arrange each workspace once none of its windows is missing."""
+        with self.lock:
+            missing = {w["workspace"] for w in self.waiting}
+            now, recent = {w["workspace"] for w in self.placed.values()}, set()
+            for address, w in self.placed.items():
+                if time.time() - self.placed_at[address] < STABLE:
+                    recent.add(w["workspace"])
+            busy = self.placing
+        for ws in now:
+            if busy or ws.startswith("special") or self.arranged.get(ws) == self.windows_on(ws) or (not force and (ws in missing or ws in recent)):
+                continue
+            try:
+                self.arrange(ws)
+            except Exception as e:
+                log(f"  ✗ bureau {ws} : pages non rangées ({e})")
+
+    # --- End ---
+
+    def check(self):
+        """Where the windows really are; returns the names of the missing ones."""
+        clients = {c["address"]: c for c in (hyprctl_json("clients") or [])}
+        with self.lock:
+            placed = {id(w): a for a, w in self.placed.items()}
+        ok, missing = 0, []
+        for window in self.snap["windows"]:
+            address, name = placed.get(id(window)), label(window)
+            client = clients.get(address)
+            if client and client["workspace"]["name"] == window["workspace"]:
+                ok += 1
+            elif client:
+                log(f"  ✗ {name} : sur le bureau {client['workspace']['name']} au lieu du {window['workspace']}")
+                missing.append(name)
+            elif not window.get("_failed"):
+                why = "refermée et jamais rouverte" if id(window) in self.closed else "aucune fenêtre"
+                log(f"  ✗ {name} (bureau {window['workspace']}) : {why} après {self.since()}")
+                missing.append(name)
+            else:
+                missing.append(name)
+        for window, proc in self.procs:
+            if proc.poll():
+                log(f"  ✗ {label(window)} : s'est arrêtée avec le code {proc.returncode}")
+        return ok, missing
 
     def run(self):
         threading.Thread(target=self.listen, daemon=True).start()
         time.sleep(0.2)
         self.launch_apps()
         self.restore_terminals()
-        # Apps that open slowly still get placed for a while
-        end = time.time() + 45
+        end = self.start + LAUNCH_LIMIT
         while time.time() < end:
+            self.arrange_ready()
             with self.lock:
-                if not self.apps and not self.placing:
+                fresh = [t for a, t in self.placed_at.items()
+                         if a in self.placed and self.placed[a]["class"] != GHOSTTY and time.time() - t < SETTLE]
+                if not self.waiting and not self.placing and not fresh:
                     break
             time.sleep(0.5)
-        count = len(self.snap["windows"])
-        subprocess.run(["notify-send", "-a", "Session", "Session rouverte",
-                        f"{count} fenêtre(s) de la session du {self.snap.get('saved', '?')}"], capture_output=True)
+        self.arrange_ready(force=True)
+        ok, missing = self.check()
+        total = len(self.snap["windows"])
+        log(f"terminé en {self.since()} : {ok}/{total} fenêtre(s) à leur place"
+            + (f" · à vérifier : {', '.join(missing)}" if missing else ""))
+        if missing:
+            title, body = "Session rouverte en partie", f"{ok} fenêtre(s) sur {total}. À vérifier : {', '.join(missing)}.\nDétails : dotfiles-session log"
+        else:
+            title, body = "Session rouverte", f"{total} fenêtre(s) de la session du {self.snap.get('saved', '?')}"
+        subprocess.run(["notify-send", "-a", "Session", title, body], capture_output=True)
 
 
-def restore(snap):
+def restore(snap, login=False):
     if not snap.get("windows"):
         return
-    log(f"restauration de {len(snap['windows'])} fenêtre(s) ({snap.get('saved')})")
-    Restorer(snap).run()
+    log(f"===== réouverture {'à la connexion' if login else 'demandée à la main'} : "
+        f"{len(snap['windows'])} fenêtre(s) de la session du {snap.get('saved')}")
+    try:
+        Restorer(snap, login).run()
+    except Exception:
+        log("✗ réouverture interrompue :", traceback.format_exc().strip().replace("\n", "\n    "))
 
 
 def load(path=STATE):
@@ -483,7 +822,7 @@ def daemon():
     SKIP_NEXT.unlink(missing_ok=True)
     if snap and want_restore and not skip_once and snap.get("instance") != instance:
         time.sleep(2)   # let the shell and the bar come up first
-        restore(snap)
+        restore(snap, login=True)
 
     dirty = threading.Event()
     frozen = False
@@ -506,7 +845,9 @@ def daemon():
             continue
         if session_ending():
             frozen = True
-            log("fin de session : instantané gelé")
+            kept = load() or {"windows": []}
+            log(f"fin de session : instantané gelé, {len(kept['windows'])} fenêtre(s) à rouvrir "
+                f"({', '.join(label(w) + ':' + w['workspace'] for w in kept['windows'])})")
             continue
         try:
             write_snapshot(snapshot())
@@ -531,6 +872,18 @@ def show():
             print(f"  {w['class']} ({where}) : {shlex.join(w['cmd'])[:90]}")
 
 
+def show_log(everything):
+    try:
+        text = LOG.read_text(encoding="utf-8")
+    except OSError:
+        print("Pas encore de journal : il se remplit à la prochaine réouverture.")
+        return
+    start = text.rfind("  ===== ")
+    if not everything and start >= 0:
+        text = text[text.rfind("\n", 0, start) + 1:]
+    print(text.rstrip())
+
+
 def main():
     command = sys.argv[1] if len(sys.argv) > 1 else "show"
     if command == "daemon":
@@ -545,6 +898,8 @@ def main():
         restore(snap)
     elif command == "show":
         show()
+    elif command == "log":
+        show_log("--all" in sys.argv[2:])
     elif command == "map":
         print(f"{map_tabs()} onglet(s) rattaché(s) à leur fenêtre.")
         write_snapshot(snapshot())

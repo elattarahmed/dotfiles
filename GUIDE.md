@@ -310,6 +310,7 @@ Une notification « Session rouverte » s'affiche quand c'est fini.
 |---|---|
 | Voir ce qui sera rouvert | `dotfiles-session show` |
 | Enregistrer tout de suite | `dotfiles-session save` |
+| **Voir ce que la dernière réouverture a fait**, fenêtre par fenêtre | `dotfiles-session log` (`--all` pour tout l'historique) |
 | Ne rien rouvrir à la prochaine connexion (une fois) | `dotfiles-session clear` |
 | Rouvrir maintenant la session enregistrée | `dotfiles-session restore` |
 | Onglets ouverts avant l'installation | `dotfiles-session map` (une fois : chaque onglet s'affiche un instant) |
@@ -318,7 +319,13 @@ Une notification « Session rouverte » s'affiche quand c'est fini.
 
 **Ce qui n'est pas rouvert :** les machines virtuelles QEMU (elles redémarreraient de zéro), les fenêtres d'Omarchy (économiseur, sélecteurs) et les boîtes de dialogue. Pour exclure ou ajouter une application, mets dans `~/.config/dotfiles/session.conf` une ligne `skip: <classe>` ou `unskip: qemu` (`hyprctl clients` donne la classe). `restore: off` désactive la réouverture mais garde l'instantané.
 
-**Limites :** l'ordre des fenêtres en mosaïque sur un même bureau peut différer un peu, et l'onglet actif d'une fenêtre Ghostty n'est pas retenu (c'est le dernier ouvert qui l'est).
+**En disposition pages** (`scrolling-layout`), les pages reviennent dans leur ordre, les fenêtres qui partageaient une page côte à côte, et les demi-pages en demi-page.
+
+**Le journal.** Chaque réouverture est notée dans `~/.local/state/dotfiles/session.log` : ce qui est lancé, quand la fenêtre s'ouvre et où elle est placée, puis une vérification de l'emplacement réel. Si quelque chose manque, la notification le nomme (« Session rouverte en partie »).
+
+**Les applis qui se mettent à jour au démarrage**, comme Discord, ferment leur première fenêtre puis en ouvrent une autre : sa place est gardée pour la suivante, pendant 2 minutes au plus. Elles sont relancées par leur lanceur, pas par le dossier de leur version, qui change à chaque mise à jour.
+
+**Limites :** en mosaïque, l'ordre des fenêtres sur un même bureau peut différer un peu. Au-delà de deux fenêtres sur une même page, elles reviennent une par page. L'onglet actif d'une fenêtre Ghostty n'est pas retenu (c'est le dernier ouvert qui l'est).
 
 ---
 

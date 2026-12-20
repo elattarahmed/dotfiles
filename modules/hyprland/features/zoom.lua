@@ -5,9 +5,9 @@
 --   3-finger click held, then drag up/down   zoom in/out, releasing ends it
 --   3-finger double click   zoomed: back to normal view / normal: back to the previous zoom
 --
--- A plain 3-finger swipe up/down (no tap before it) turns the pages instead:
--- gestures.lua owns that swipe and hands it here, through settings.zoom_swipe,
--- while the zoom mode is on.
+-- A plain 3-finger swipe up/down (no tap before it) is for gestures.lua (pages
+-- or workspaces), which puts settings.zoom_swipe in its place while the zoom
+-- mode is on.
 --
 -- The cursor stays centered while zoomed; near a screen edge the view stops at
 -- the edge instead of going past it (cursor.zoom_rigid).
@@ -81,8 +81,15 @@ return function(settings)
   end, { timeout = 16, type = "repeat" })
   drag_timer:set_enabled(false)
 
+  -- Tell gestures.lua whose the up/down swipe is
+  local function swipe_is_ours(ours)
+    local zoom_swipe = settings.zoom_swipe
+    if zoom_swipe and zoom_swipe.on_mode then zoom_swipe.on_mode(ours) end
+  end
+
   local function leave_mode()
     state.active = false
+    swipe_is_ours(false)
     state.held = false
     state.swiping = false
     state.anchor = nil
@@ -92,6 +99,7 @@ return function(settings)
 
   local function enter_mode()
     state.active = true
+    swipe_is_ours(true)
     state.adjusted = false
     state.generation = state.generation + 1
     local generation = state.generation
@@ -155,20 +163,14 @@ return function(settings)
     if state.adjusted then leave_mode() end
   end, { release = true, ignore_mods = true, device = touchpad_only.device })
 
-  -- The 3-finger up/down swipe belongs to gestures.lua (pages); while the zoom
-  -- mode is on it asks here first. start returns true when it zooms.
+  -- The 3-finger up/down swipe, while the mode is on: gestures.lua sets on_mode
   settings.zoom_swipe = {
-    start = function(e)
-      if not state.active then return false end
-      state.swiping = true
-      scale_zoom(e.delta.y, SWIPE_SPEED)
-      return true
-    end,
-    update = function(e)
-      if state.active and state.swiping then scale_zoom(e.delta.y, SWIPE_SPEED) end
-    end,
-    finish = function()
-      if state.swiping then leave_mode() end
-    end,
+    gesture = {
+      start = function() state.swiping = true end,
+      update = function(e)
+        if state.active then scale_zoom(e.delta.y, SWIPE_SPEED) end
+      end,
+      finish = leave_mode,
+    },
   }
 end

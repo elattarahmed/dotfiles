@@ -88,7 +88,7 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 |---|:-:|---|
 | `scrolling-layout` | ✓ | Disposition **en pages** : chaque nouvelle fenêtre prend **une page entière, sous les autres** (3 doigts ↑/↓ ou Super+Ctrl+↑/↓ pour passer de l'une à l'autre), et les bureaux sont **côte à côte** (ou l'inverse : `vertical-workspaces`). **Super+Ctrl+F** passe la fenêtre en demi-page, et inversement. **Super+J** met deux fenêtres **sur une même page**, ou les remet une par page. En mosaïque, ces deux raccourcis gardent leur rôle d'Omarchy. Les bureaux qui ont déjà des fenêtres gardent leur disposition : **Super+L** fait passer un bureau en mosaïque, flottant ou pages. |
 | `vertical-workspaces` | | **L'orientation, au choix.** Décoché : bureaux **côte à côte**, nouvelles pages **vers le bas**. Coché : bureaux **l'un au-dessus de l'autre**, nouvelles pages **vers la droite**. Les touches, les gestes et l'animation suivent : [comment choisir](#lorientation-des-bureaux). |
-| `gestures` | ✓ | **3 doigts ←/→** changent de bureau, **3 doigts ↑/↓** tournent les pages du bureau (juste après un tap à 3 doigts, ils zooment). |
+| `gestures` | ✓ | **3 doigts ←/→** changent de bureau, **3 doigts ↑/↓** tournent les pages du bureau (juste après un tap à 3 doigts, ils zooment). Bureaux et pages **suivent les doigts** : lâché avant la moitié, tout revient en place. |
 | `zoom` | ✓ | **Zoom façon Mac** : **tap (ou clic) à 3 doigts, puis glisser à 3 doigts ↑/↓** dans les 2 secondes, ou **clic à 3 doigts maintenu** puis glisser. **Double clic à 3 doigts** : vue normale ↔ dernier zoom. Le zoom revient à la normale pendant le verrouillage, puis se remet. |
 | `no-middle-paste` | ✓ | Le clic ou le tap à 3 doigts **ne colle jamais** de texte par accident ; il ne sert qu'au zoom. Le bouton du milieu d'une vraie souris garde son rôle. |
 | `natural-scroll` | | **Défilement naturel**, comme sur Mac (le contenu suit les doigts), et plus lent. |
@@ -505,8 +505,6 @@ Les flèches valent pour Super+Ctrl et pour le glisser à 3 doigts. Pour changer
 ```
 
 Le choix est retenu pour les installations suivantes. Pour essayer sans l'installeur : `workspaces = "vertical"` dans `~/.config/hypr/dotfiles.lua`, puis `hyprctl reload`.
-
-Quand le zoom est actif, le glisser ↑/↓ avance d'un cran par geste ; ←/→ suit les doigts.
 
 ### L'économiseur d'écran
 

@@ -58,7 +58,11 @@ module_lockscreen_info() {
     LINK=0 install_dir "$stage" "$dest"
     rm -rf "$stage"
     enable_plugin "$id"
-    is_live && todo "Écran de verrouillage : aperçu sans verrouiller avec omarchy-shell lock preview (un clic le ferme)."
+    # Not `is_live && todo`: last line here, its "no" with --files-only would
+    # be the module's status and stop the whole install (set -e)
+    if is_live; then
+      todo "Écran de verrouillage : aperçu sans verrouiller avec omarchy-shell lock preview (un clic le ferme)."
+    fi
   elif [[ -d $dest ]] && grep -qs '"clonedFrom": *"omarchy.lock"' "$dest/manifest.json" && [[ -f $dest/LockExtras.qml ]]; then
     info "Écran de verrouillage : heure, batterie, musique"
     is_live && { omarchy plugin enable "$LOCK_SOURCE_ID" >/dev/null 2>&1 || true; }

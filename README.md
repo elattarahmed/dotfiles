@@ -86,8 +86,9 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 
 | Élément | ✓ | Ce que ça fait, comment s'en servir |
 |---|:-:|---|
-| `scrolling-layout` | ✓ | Disposition **en pages** : chaque nouvelle fenêtre prend **une page entière, sous les autres** (3 doigts ↑/↓ ou Super+Ctrl+↑/↓ pour passer de l'une à l'autre), et les bureaux sont **côte à côte**. **Super+Ctrl+F** passe la fenêtre en demi-page, et inversement. **Super+J** met deux fenêtres **côte à côte sur une même page**, ou les remet l'une sous l'autre. En mosaïque, ces deux raccourcis gardent leur rôle d'Omarchy. Les bureaux qui ont déjà des fenêtres gardent leur disposition : **Super+L** fait passer un bureau en mosaïque, flottant ou pages. |
-| `gestures` | ✓ | **3 doigts ←/→** changent de bureau, **3 doigts ↑/↓** tournent les pages du bureau (juste après un tap à 3 doigts, ils zooment). |
+| `scrolling-layout` | ✓ | Disposition **en pages** : chaque nouvelle fenêtre prend **une page entière, sous les autres** (3 doigts ↑/↓ ou Super+Ctrl+↑/↓ pour passer de l'une à l'autre), et les bureaux sont **côte à côte** (ou l'inverse : `vertical-workspaces`). **Super+Ctrl+F** passe la fenêtre en demi-page, et inversement. **Super+J** met deux fenêtres **sur une même page**, ou les remet une par page. En mosaïque, ces deux raccourcis gardent leur rôle d'Omarchy. Les bureaux qui ont déjà des fenêtres gardent leur disposition : **Super+L** fait passer un bureau en mosaïque, flottant ou pages. |
+| `vertical-workspaces` | | **L'orientation, au choix.** Décoché : bureaux **côte à côte**, nouvelles pages **vers le bas**. Coché : bureaux **l'un au-dessus de l'autre**, nouvelles pages **vers la droite**. Les touches, les gestes et l'animation suivent : [comment choisir](#lorientation-des-bureaux). |
+| `gestures` | ✓ | **3 doigts ←/→** changent de bureau, **3 doigts ↑/↓** tournent les pages du bureau (juste après un tap à 3 doigts, ils zooment). Bureaux et pages **suivent les doigts** : lâché avant la moitié, tout revient en place. |
 | `zoom` | ✓ | **Zoom façon Mac** : **tap (ou clic) à 3 doigts, puis glisser à 3 doigts ↑/↓** dans les 2 secondes, ou **clic à 3 doigts maintenu** puis glisser. **Double clic à 3 doigts** : vue normale ↔ dernier zoom. Le zoom revient à la normale pendant le verrouillage, puis se remet. |
 | `no-middle-paste` | ✓ | Le clic ou le tap à 3 doigts **ne colle jamais** de texte par accident ; il ne sert qu'au zoom. Le bouton du milieu d'une vraie souris garde son rôle. |
 | `natural-scroll` | | **Défilement naturel**, comme sur Mac (le contenu suit les doigts), et plus lent. |
@@ -96,7 +97,7 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 | `touchscreen-off` | ✓ | Désactive l'écran tactile. |
 | `display-scale` | ✓ | Demande l'échelle de l'écran (125 %…) à l'installation. |
 | `rounded-corners` | ✓ | Coins légèrement arrondis (8 px) partout : fenêtres, barre, menus, verrouillage. |
-| `workspace-animation` | ✓ | Les bureaux glissent de côté, dans le sens du geste. |
+| `workspace-animation` | ✓ | Les bureaux glissent dans le sens où ils se suivent : de côté, ou de haut en bas avec `vertical-workspaces`. |
 
 <details>
 <summary>Comment ça marche</summary>
@@ -248,10 +249,12 @@ La commande **`dotfiles-guide`** affiche le tutoriel complet ; `dotfiles-guide <
 | 3 doigts ↑ / ↓ | page précédente / suivante (`gestures`) |
 | Super+L | changer la disposition du bureau : mosaïque, défilement, flottant |
 | Super+Ctrl+F | fenêtre en pleine page ↔ demi-page (`scrolling-layout`) |
-| Super+J | deux fenêtres l'une sous l'autre ↔ côte à côte sur la même page (`scrolling-layout`) |
+| Super+J | deux fenêtres sur la même page ↔ une page chacune (`scrolling-layout`) |
 | Tap à 3 doigts, puis glisser à 3 doigts ↑ / ↓ | zoomer / dézoomer (`zoom`) |
 | Clic à 3 doigts maintenu, puis glisser ↑ / ↓ | zoomer / dézoomer (`zoom`) |
 | Double clic à 3 doigts | vue normale ↔ dernier zoom |
+
+Avec `vertical-workspaces`, les flèches s'échangent : ↑/↓ changent de bureau et ←/→ tournent les pages, au clavier comme à 3 doigts. Le zoom reste sur ↑/↓.
 | Super+R, puis flèches | redimensionner la fenêtre (`resize-mode`) |
 | Super+Ctrl+Alt+P | remettre d'aplomb le pavé tactile (`touchpad-reset`) |
 | Super+Ctrl+Alt+I | réactiver le pavé tactile coupé (`dashboard`) |
@@ -486,6 +489,22 @@ git clone git@github-hmd:<compte>/<repo>.git        # le repo garde ce compte po
 git remote set-url origin git@github-hmd:<org>/<repo>.git   # pour un repo déjà cloné
 ./install.sh git-ssh                                # ajouter un compte
 ```
+
+### L'orientation des bureaux
+
+| | Bureaux | Nouvelles pages | Changer de bureau | Tourner les pages |
+|---|---|---|---|---|
+| **Par défaut** | côte à côte | vers le bas | ←/→ | ↑/↓ |
+| **`vertical-workspaces`** | l'un au-dessus de l'autre | vers la droite | ↑/↓ | ←/→ |
+
+Les flèches valent pour Super+Ctrl et pour le glisser à 3 doigts. Pour changer, à tout moment et sans fermer tes fenêtres :
+
+```bash
+./install.sh vertical-workspaces             # bureaux verticaux, pages vers la droite
+./install.sh --disable vertical-workspaces   # bureaux côte à côte, pages vers le bas
+```
+
+Le choix est retenu pour les installations suivantes. Pour essayer sans l'installeur : `workspaces = "vertical"` dans `~/.config/hypr/dotfiles.lua`, puis `hyprctl reload`.
 
 ### L'économiseur d'écran
 

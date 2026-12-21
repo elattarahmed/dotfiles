@@ -23,15 +23,16 @@ ITEMS=(
   "ghostty-font|on|Ghostty · texte en taille 11 au lieu de 9"
   "ghostty-tabs|on|Ghostty · Alt+T nouvel onglet · Alt+W fermer l'onglet"
   "resize-mode|off|Super+R puis flèches · redimensionner la fenêtre au clavier · indicateur RESIZE dans la barre"
-  "scrolling-layout|on|Disposition en pages · bureaux côte à côte · fenêtres empilées vers le bas · Super+Ctrl+F pleine page ↔ demi-page · Super+J côte à côte ↔ l\'une sous l\'autre · Super+L pour changer un bureau"
-  "workspace-keys|off|Super+Ctrl+←/→ · bureau précédent/suivant · Super+Ctrl+↑/↓ · page précédente/suivante"
+  "scrolling-layout|on|Disposition en pages · une fenêtre par page · Super+Ctrl+F pleine page ↔ demi-page · Super+J deux fenêtres sur la même page ↔ une page chacune · Super+L pour changer un bureau"
+  "vertical-workspaces|off|Orientation · coché : bureaux l'un au-dessus de l'autre et pages vers la droite · décoché : bureaux côte à côte et pages vers le bas · touches et gestes et animation suivent"
+  "workspace-keys|off|Super+Ctrl+←/→ · bureau précédent/suivant · Super+Ctrl+↑/↓ · page précédente/suivante (inversé avec vertical-workspaces)"
   "macos-keys|off|Alt comme Cmd sur Mac · Alt+C/V/X · Alt+A/Z/S/F/T/W/L/R · Alt+1…9 · Super+Q · Ctrl+Alt+Espace émojis"
   "natural-scroll|off|Pavé tactile · défilement naturel (comme sur Mac) et plus lent"
   "touchscreen-off|on|Écran tactile désactivé"
   "caps-lock|on|Verr. Maj en vrai Verr. Maj (É È Ç À Ù) · Compose sur Ctrl droit"
-  "gestures|on|Pavé tactile · 3 doigts ←/→ changent de bureau · 3 doigts ↑/↓ tournent les pages (zoom juste après un tap)"
+  "gestures|on|Pavé tactile · 3 doigts ←/→ changent de bureau · 3 doigts ↑/↓ tournent les pages (inversé avec vertical-workspaces · ↑/↓ zoome juste après un tap)"
   "zoom|on|Zoom façon macOS · tap à 3 doigts puis glisser ↑/↓ (ou clic maintenu) · double clic à 3 doigts · remis à zéro pendant le verrouillage"
-  "workspace-animation|on|Animation de glissement entre les bureaux (côte à côte)"
+  "workspace-animation|on|Animation de glissement entre les bureaux (dans le sens où ils se suivent)"
   "rounded-corners|on|Coins légèrement arrondis (8 px) · fenêtres et aussi barre · menus · fenêtres du shell"
   "no-middle-paste|on|Pavé tactile · le clic/tap à 3 doigts ne colle jamais (même avec Maj/Ctrl/Alt) · il ne sert qu'au zoom"
   "plymouth|off|Écran de démarrage (mot de passe du disque) aux couleurs Matte Black"
@@ -109,7 +110,7 @@ ou ceux par défaut la première fois).
   élément...        installe seulement ces éléments, en plus de ceux déjà
                     choisis : les autres ne sont pas réinstallés
   --disable élém... désactive ces éléments (seulement eux)
-  --all             installe tout
+  --all             installe tout (l'orientation des bureaux reste comme elle est)
   --yes, -y         sans menu ni question (garde les choix enregistrés)
   --files-only      copie les fichiers seulement : pas de paquets, pas de sudo,
                     rien d'envoyé à la session en cours
@@ -264,7 +265,8 @@ elif ((${#args[@]})); then
   TARGETS=("${args[@]}")
   mapfile -t SELECTED < <({ saved_selection; printf '%s\n' "${args[@]}"; } | awk '!seen[$0]++')
 elif ((all)); then
-  mapfile -t SELECTED < <(item_ids)
+  # vertical-workspaces is a taste, not one more feature: kept as it was
+  mapfile -t SELECTED < <(item_ids | grep -vxF vertical-workspaces; saved_selection | grep -xF vertical-workspaces || true)
 elif interactive; then
   mapfile -t SELECTED < <(menu)
   ((${#SELECTED[@]})) || { echo "Rien de coché, rien à faire."; exit 0; }

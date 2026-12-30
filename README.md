@@ -96,6 +96,7 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 | `touchpad-reset` | | Le pavé croit qu'un doigt est resté posé (bouger fait défiler…) ? **Super+Ctrl+Alt+P** le remet d'aplomb. C'est aussi fait automatiquement après chaque veille. |
 | `touchscreen-off` | ✓ | Désactive l'écran tactile. |
 | `display-scale` | ✓ | Demande l'échelle de l'écran (125 %…) à l'installation. |
+| `screens` | ✓ | **Plusieurs écrans.** **Super+P** : portable seul, externe seul, étendre ou dupliquer. Dans l'onglet **Écrans** du tableau de bord, **glisse chaque écran là où il se trouve** : la souris passe de l'un à l'autre dans ce sens. La disposition est retenue pour chaque combinaison d'écrans (maison, bureau…) et revient au branchement. Et un **mode présentation** : ni notifications, ni veille, ni verrouillage. |
 | `rounded-corners` | ✓ | Coins légèrement arrondis (8 px) partout : fenêtres, barre, menus, verrouillage. |
 | `workspace-animation` | ✓ | Les bureaux glissent dans le sens où ils se suivent : de côté, ou de haut en bas avec `vertical-workspaces`. |
 
@@ -105,6 +106,7 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 - `no-middle-paste` capte le clic du milieu du pavé quelles que soient les touches tenues, et Ghostty ignore en plus le clic du milieu.
 - `typing-guard` ne coupe jamais le pavé : il met son accélération à zéro et désactive le tap le temps de la frappe. Ctrl, Maj, Alt, AltGr et Super ne déclenchent rien et rendent la main tout de suite. Délai : `GUARD_MS` dans `~/.config/hypr/dotfiles/typing_guard.lua`.
 - `touchpad-reset` détache puis rattache le pilote du pavé par un script root fixe (`/usr/local/lib/dotfiles/touchpad-rebind`), qu'une règle sudoers te laisse lancer sans mot de passe.
+- `screens` reconnaît un écran à sa marque, son modèle et son numéro de série, pas à la prise. « Portable seul » ne dure que jusqu'à la fin de la session, pour ne pas retrouver un écran noir au démarrage. En présentation, si tu as choisi un écran à partager dans le tableau de bord, **toute appli qui demande à partager l'écran reçoit celui-là sans te poser la question** ; laisse « Demander » pour garder le choix à chaque fois (réglage lu par le portail à la connexion, dans `~/.config/hypr/xdph.conf`).
 - Arrondi des coins : `ROUNDING` dans `~/.config/hypr/dotfiles/rounded_corners.lua`.
 </details>
 
@@ -113,7 +115,7 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 | Élément | ✓ | Ce que ça fait, comment s'en servir |
 |---|:-:|---|
 | `control-center` | ✓ | **Centre de contrôle** façon macOS, à côté de la batterie : Wi-Fi, Bluetooth, AirPods, VPN, son, micro, luminosité, échelle. Survole ou clique l'icône. Les icônes de tes applis (Discord, VLC…) restent toujours visibles. |
-| `dashboard` | ✓ | **Survole l'horloge** : calendrier, météo, fuseaux horaires, Pomodoro, raccourcis (ne pas déranger, veilleuse, capture, **lecture de QR code détaillée**…) et performances de la machine. Clique pour le garder ouvert. |
+| `dashboard` | ✓ | **Survole l'horloge** : calendrier, météo, fuseaux horaires, Pomodoro, raccourcis (ne pas déranger, veilleuse, capture, **lecture de QR code détaillée**…), écrans (`screens`) et performances de la machine. Clique pour le garder ouvert. |
 | `pomodoro` | ✓ | Minuteur **25 min / 5 min** : clic pour démarrer ou mettre en pause, clic droit pour arrêter, molette pour la durée. Une notification t'annonce les pauses. |
 | `clipboard` | ✓ | **Historique du presse-papiers** avec épingles : **Alt+Maj+V**. Aussi pour la sortie d'une commande : `ls \| wl-copy`. |
 | `sysstats` | ✓ | RAM, processeur ou température ; un clic passe de l'un à l'autre. |
@@ -145,7 +147,7 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 |---|:-:|---|
 | `idle-lock` | ✓ | Sans activité : **économiseur à 5 min**, puis **mot de passe** dès que tu reviens ; à **15 min**, verrouillage et **écran noir**. |
 | `screensaver` | ✓ | L'économiseur affiche **ton texte** en grandes lettres ASCII, dans huit styles qui tournent. Change-le avec `screensaver-text set "Ton texte"`. |
-| `session-restore` | ✓ | Au démarrage suivant, **tes fenêtres reviennent** sur leur bureau et à leur place, et tes onglets Ghostty dans leur dossier (avec `nvim`, `lazygit`… relancés). `dotfiles-session show` pour voir ce qui sera rouvert. |
+| `session-restore` | ✓ | Au démarrage suivant, **tes fenêtres reviennent** sur leur bureau et à leur place, et tes onglets Ghostty dans leur dossier (avec `nvim`, `lazygit`… relancés). `dotfiles-session show` pour voir ce qui sera rouvert. Avec **plusieurs écrans**, chaque fenêtre retrouve le sien ; s'il n'est pas branché, ses bureaux se placent après le dernier bureau pris (1, 3, 4, 5 → 6) et repartent chez lui au branchement. |
 | `lockscreen-info` | ✓ | Écran de verrouillage avec **grande heure**, date, batterie et **musique en cours**. Aperçu sans verrouiller : `omarchy-shell lock preview`. |
 | `lockscreen-layout` | ✓ | Le mot de passe du verrouillage se tape dans la même disposition clavier que la session (utile seulement avec fcitx5). |
 | `sudo-prompt` | ✓ | Quand `sudo` attend, une **petite fenêtre** t'indique quoi faire : toucher le capteur d'empreinte, ou taper ton mot de passe dans le terminal. Un clic dessus te ramène au terminal. |
@@ -259,6 +261,7 @@ Avec `vertical-workspaces`, les flèches s'échangent : ↑/↓ changent de bure
 | Super+Ctrl+Alt+P | remettre d'aplomb le pavé tactile (`touchpad-reset`) |
 | Super+Ctrl+Alt+I | réactiver le pavé tactile coupé (`dashboard`) |
 | Super+Ctrl+Alt+H | afficher les Hz réels de l'écran (`adaptive-refresh`) |
+| Super+P | portable seul · externe seul · étendre · dupliquer · présentation (`screens`) |
 | Super+Maj+S | capture d'écran (`screenshot-keys`) |
 
 **Presse-papiers (`clipboard`)**
@@ -360,6 +363,15 @@ touchpad-reset --soft          # version légère : Hyprland l'éteint et le ral
 hz                             # les Hz réels de l'écran en direct (Ctrl+C pour quitter)
 hz --once                      # une seule mesure
 hz --toggle                    # dans une petite fenêtre flottante (comme Super+Ctrl+Alt+H)
+```
+
+**Plusieurs écrans (`screens`)**
+
+```bash
+dotfiles-screens mode extend         # laptop · external · extend · mirror (comme Super+P)
+dotfiles-screens place DP-3 left     # mettre l'écran DP-3 à gauche (right · above · below)
+dotfiles-screens present             # démarrer / arrêter le mode présentation
+dotfiles-screens share DP-3          # l'écran partagé d'office en présentation (ask : toujours demander)
 ```
 
 **Serveurs de dev (`whichport`)**

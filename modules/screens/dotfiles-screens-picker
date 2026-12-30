@@ -1,0 +1,3 @@
+#!/bin/sh
+# The screen-sharing picker (~/.config/hypr/xdph.conf): see `dotfiles-screens`
+exec "$(dirname "$0")/dotfiles-screens" picker "$@"

@@ -15,6 +15,8 @@ import qs.Ui
 //      the Bluetooth devices (AirPods with battery and noise modes in place)
 //   3. sliders: sound (and output device), brightness; scale
 //   4. lists, folded: known networks, other networks, paired devices
+//      (hovering a device shows "Oublier": a second click within 4 s
+//      unpairs it, the way to start over after resetting AirPods)
 // Managed on its own: Quickshell's Networking (connectWithPsk: a passphrase
 // never goes through a command line), Bluetooth and PipeWire, the AirPods
 // plugin's state file and command (a plugin can't reach another plugin's
@@ -105,6 +107,18 @@ BarWidget {
     var action = d.connected ? "disconnect" : ((d.paired || d.bonded || d.trusted) ? "connect" : "pair")
     Quickshell.execDetached(["omarchy-bluetooth-device", action, String(d.address)])
   }
+  // Unpairing takes two clicks: the first arms it, for that device and 4 s
+  property string forgetArmed: ""
+  Timer { id: forgetDisarm; interval: 4000; onTriggered: root.forgetArmed = "" }
+  function btForget(d) {
+    var address = String(d && d.address || "")
+    if (!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/i.test(address)) return
+    if (forgetArmed !== address) { forgetArmed = address; forgetDisarm.restart(); return }
+    forgetArmed = ""
+    forgetDisarm.stop()
+    Quickshell.execDetached(["omarchy-bluetooth-device", "forget", address])
+  }
+  function forgetTitle(d) { return forgetArmed === String(d && d.address || "") ? "Cliquer encore pour oublier" : "Oublier cet appareil" }
   Timer { id: discoveryStop; interval: 20000; onTriggered: if (root.adapter) root.adapter.discovering = false }
 
   // ---- AirPods (state file + command of the AirPods plugin) ------------------------
@@ -276,13 +290,15 @@ BarWidget {
     property string icon: ""
     property string title: ""
     property bool on: false
+    property bool alarm: false
     signal activated()
     scale: iaMouse.pressed ? 0.88 : 1
     Behavior on scale { NumberAnimation { duration: Style.duration(90); easing.type: Easing.OutCubic } }
     width: Style.space(32)
     height: Style.space(32)
     radius: Style.cornerRadius
-    color: on ? Qt.rgba(Commons.Color.accent.r, Commons.Color.accent.g, Commons.Color.accent.b, 0.3)
+    color: alarm ? Qt.rgba(Commons.Color.urgent.r, Commons.Color.urgent.g, Commons.Color.urgent.b, 0.45)
+         : on ? Qt.rgba(Commons.Color.accent.r, Commons.Color.accent.g, Commons.Color.accent.b, 0.3)
               : Qt.rgba(Commons.Color.foreground.r, Commons.Color.foreground.g, Commons.Color.foreground.b, iaMouse.containsMouse ? 0.14 : 0.06)
     Text {
       anchors.centerIn: parent
@@ -295,24 +311,39 @@ BarWidget {
     ToolTipArea { id: iaMouse; anchors.fill: parent; text: ia.title; onClicked: ia.activated() }
   }
 
-  // A list row: icon, name, detail on the right
+  // A list row: icon, name, detail on the right; with extraIcon, a button
+  // there instead while hovered (or while extraAlarm)
   component ListRow: Rectangle {
     id: lr
     property string icon: ""
     property string label: ""
     property string detail: ""
+    property string extraIcon: ""
+    property string extraTitle: ""
+    property bool extraAlarm: false
+    readonly property bool extraShown: extraIcon !== "" && (lrHover.hovered || extraAlarm)
     signal activated()
+    signal extraActivated()
     width: parent ? parent.width : 0
     height: Style.space(30)
     radius: Style.cornerRadius
     color: lrMouse.containsMouse ? Qt.rgba(Commons.Color.foreground.r, Commons.Color.foreground.g, Commons.Color.foreground.b, 0.08) : "transparent"
     Label { id: lrIcon; anchors.left: parent.left; anchors.leftMargin: Style.space(6); anchors.verticalCenter: parent.verticalCenter; text: lr.icon; opacity: 0.8 }
     Label {
-      anchors.left: lrIcon.right; anchors.leftMargin: Style.space(8); anchors.right: lrDetail.left; anchors.rightMargin: Style.space(8)
+      anchors.left: lrIcon.right; anchors.leftMargin: Style.space(8); anchors.right: lr.extraShown ? lrExtra.left : lrDetail.left; anchors.rightMargin: Style.space(8)
       anchors.verticalCenter: parent.verticalCenter; text: lr.label
     }
-    Label { id: lrDetail; anchors.right: parent.right; anchors.rightMargin: Style.space(6); anchors.verticalCenter: parent.verticalCenter; text: lr.detail; opacity: 0.55; font.pixelSize: Style.font.bodySmall }
+    Label { id: lrDetail; visible: !lr.extraShown; anchors.right: parent.right; anchors.rightMargin: Style.space(6); anchors.verticalCenter: parent.verticalCenter; text: lr.detail; opacity: 0.55; font.pixelSize: Style.font.bodySmall }
+    HoverHandler { id: lrHover }
     MouseArea { id: lrMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lr.activated() }
+    IconAction {
+      id: lrExtra
+      visible: lr.extraShown
+      anchors.right: parent.right; anchors.rightMargin: Style.space(2); anchors.verticalCenter: parent.verticalCenter
+      height: lr.height - Style.space(4); width: height
+      icon: lr.extraIcon; title: lr.extraTitle; alarm: lr.extraAlarm
+      onActivated: lr.extraActivated()
+    }
   }
 
   // A tinted card for something connected
@@ -426,11 +457,19 @@ BarWidget {
                   }
                 }
               }
-              IconAction {
+              Row {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                icon: "\u{f0338}"; title: "Déconnecter"
-                onActivated: root.btAction(devCard.modelData)
+                spacing: Style.space(6)
+                IconAction {
+                  icon: "\u{f0338}"; title: "Déconnecter"
+                  onActivated: root.btAction(devCard.modelData)
+                }
+                IconAction {
+                  icon: "\u{f0159}"; title: root.forgetTitle(devCard.modelData)
+                  alarm: root.forgetArmed === String(devCard.modelData.address)
+                  onActivated: root.btForget(devCard.modelData)
+                }
               }
             }
             // AirPods noise modes, as icons
@@ -650,7 +689,10 @@ BarWidget {
             ListRow {
               required property var modelData
               icon: "\u{f00af}"; label: root.btName(modelData); detail: "connecter"
+              extraIcon: "\u{f0159}"; extraTitle: root.forgetTitle(modelData)
+              extraAlarm: root.forgetArmed === String(modelData.address)
               onActivated: root.btAction(modelData)
+              onExtraActivated: root.btForget(modelData)
             }
           }
           Repeater {

@@ -129,7 +129,7 @@ Rien n'est perdu : chaque fichier remplacé est d'abord sauvegardé dans `~/.loc
 <details>
 <summary>Comment ça marche</summary>
 
-- `control-center` remplace les icônes réseau, Bluetooth, écran, VPN, AirPods et le tiroir d'Omarchy (Super+Ctrl+N / B / D n'ouvrent donc plus de panneau). Il gère tout lui-même : connexion Wi-Fi avec mot de passe sur place, appairage Bluetooth, modes des AirPods.
+- `control-center` remplace les icônes réseau, Bluetooth, écran, VPN, AirPods et le tiroir d'Omarchy (Super+Ctrl+N / B / D n'ouvrent donc plus de panneau). Il gère tout lui-même : connexion Wi-Fi avec mot de passe sur place, appairage Bluetooth, modes des AirPods. Pour **oublier un appareil Bluetooth** (après avoir réinitialisé des AirPods, par exemple), survole-le et clique deux fois sur 󰅙.
 - `dashboard` ne relève ses données que quand il est ouvert. Villes, ville de la météo (wttr.in), format de l'heure et durées du Pomodoro : `cities`, `location`, `format`, `work`… dans `~/.config/omarchy/shell.json`. **Super+Ctrl+Alt+I** réactive le pavé tactile s'il a été coupé depuis ses raccourcis.
 - `clipboard` est une copie améliorée du gestionnaire d'Omarchy. Désactiver l'élément perd les épingles, mais le script sauvegarde l'historique avant.
 - `airpods` installe le démon `airpods-tui-bin` (AUR) et ajoute l'identifiant Apple au Bluetooth (sudo). Il faut **réappairer les AirPods une fois** après l'installation. Le plugin ([omarchy-airpods](https://github.com/SotoAugusto/omarchy-airpods)) se met à jour avec `omarchy plugin update`.

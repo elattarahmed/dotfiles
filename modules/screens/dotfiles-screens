@@ -1,0 +1,479 @@
+#!/usr/bin/env python3
+"""Several screens: how they are arranged, what they show, and presenting.
+
+  dotfiles-screens menu              pick a mode (SUPER + P)
+  dotfiles-screens mode MODE         laptop | external | extend | mirror
+  dotfiles-screens place NAME SIDE   put a screen left | right | above | below the others
+  dotfiles-screens drop NAME X Y     put a screen where it was dropped (dashboard map)
+  dotfiles-screens present [on|off|toggle]
+                                     notifications silenced, no sleep nor lock
+  dotfiles-screens share [NAME|ask]  the screen to share while presenting, without
+                                     the picker (ask: always show the picker)
+  dotfiles-screens state             everything above, as JSON (dashboard)
+
+Run by Hyprland (hypr/dotfiles/screens.lua) and the portal:
+  apply    arrange the connected screens as they last were, together
+  login    apply, and end a presentation the last session left on
+  picker   the screen-sharing picker (~/.config/hypr/xdph.conf)
+
+Omarchy already knows screens by make, model and serial, and keeps a mode, a
+scale and one position for each. One position isn't enough with several desks:
+the laptop at the right of the screen at home and at the left of the one at
+work would overlap. So the arrangement is kept here per set of screens, and
+given to Omarchy's own command when that set is connected.
+"""
+
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+STATE_HOME = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state"))
+OURS = STATE_HOME / "dotfiles"
+LAYOUTS = OURS / "screen-layouts.json"
+PRESENTING = OURS / "presentation.json"
+SHARE = OURS / "presentation-screen"
+TOGGLES = STATE_HOME / "omarchy" / "toggles" / "hypr"
+LAPTOP_ONLY = TOGGLES / "dotfiles-laptop-only.lua"
+MIRROR = TOGGLES / "internal-monitor-mirror.lua"
+AWAKE = STATE_HOME / "omarchy" / "indicators" / "stay-awake"
+IDENTITIES = STATE_HOME / "omarchy" / "monitors" / "workspaces"
+
+SAFE_NAME = re.compile(r"^[A-Za-z0-9._-]+$")   # goes into Lua: a plain connector only
+BUILT_IN = re.compile(r"^(eDP|LVDS|DSI)-")
+SNAP = 120   # logical pixels: edges and centers closer than this line up
+
+MODES = {
+    "laptop": ("\U000f0322", "Portable seul"),
+    "external": ("\U000f0379", "Écran externe seul"),
+    "extend": ("\U000f037a", "Étendre"),
+    "mirror": ("\U000f0191", "Dupliquer"),
+}
+
+
+def run(*argv, **kw):
+    kw.setdefault("timeout", 20)
+    try:
+        return subprocess.run(argv, capture_output=True, text=True, **kw)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return subprocess.CompletedProcess(argv, 127, "", str(e))
+
+
+def notify(title, body=""):
+    run("notify-send", "-a", "Écrans", "-i", "video-display", title, body)
+
+
+def fail(message):
+    notify("Écrans", message)
+    sys.exit(f"dotfiles-screens : {message}")
+
+
+def read_json(path, default):
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return default
+
+
+def write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text)
+    tmp.replace(path)
+
+
+# --- Screens ------------------------------------------------------------------
+
+def screens():
+    """Every connected screen, the ones turned off included."""
+    try:
+        found = json.loads(run("hyprctl", "-j", "monitors", "all").stdout or "[]")
+    except ValueError:
+        found = []
+    return [m for m in found if m["name"] != "FALLBACK" and SAFE_NAME.match(m["name"])]
+
+
+def built_in(m):
+    return bool(BUILT_IN.match(m["name"]))
+
+
+def mirrors(m):
+    return m.get("mirrorOf", "none") not in ("none", "")
+
+
+def showing(m):
+    """On, with a place of its own."""
+    return not m.get("disabled") and not mirrors(m)
+
+
+def title(m):
+    if built_in(m):
+        return "Portable"
+    model = (m.get("model") or "").strip()
+    if model and not re.fullmatch(r"(0x)?[0-9a-fA-F]+", model):
+        return model
+    return (m.get("make") or "").strip() or m["name"]
+
+
+def rect(m):
+    w, h = round(m["width"] / m["scale"]), round(m["height"] / m["scale"])
+    if m.get("transform", 0) % 2:
+        w, h = h, w
+    return {"name": m["name"], "x": m["x"], "y": m["y"], "w": w, "h": h}
+
+
+def identities():
+    """connector -> make, model and serial, as Omarchy tells screens apart."""
+    found = {}
+    try:
+        for line in IDENTITIES.read_text().splitlines():
+            parts = line.split("\t")
+            if len(parts) == 3 and parts[1]:
+                found[parts[1]] = parts[2]
+    except OSError:
+        pass
+    return found
+
+
+def identity(m, known):
+    return known.get(m["name"]) or m.get("description") or m["name"]
+
+
+def wait_for(test, timeout=6):
+    end = time.time() + timeout
+    while time.time() < end:
+        if test():
+            return True
+        time.sleep(0.1)
+    return False
+
+
+# --- Arrangement --------------------------------------------------------------
+
+def overlap(a, b):
+    return a["x"] < b["x"] + b["w"] and b["x"] < a["x"] + a["w"] \
+        and a["y"] < b["y"] + b["h"] and b["y"] < a["y"] + a["h"]
+
+
+def align(pos, size, start, length, snap):
+    """Along a shared edge: the other's start, center or end when close to it,
+    and always enough of the edge in common for the mouse to cross."""
+    common = min(size, length) // 4
+    pos = max(start - size + common, min(start + length - common, pos))
+    near = [t for t in (start, start + (length - size) / 2, start + length - size) if abs(pos - t) <= snap]
+    return round(min(near, key=lambda t: abs(pos - t)) if near else pos)
+
+
+def dropped(rects, name, x, y, snap=SNAP):
+    """The arrangement once `name` lands at the free spot nearest (x, y) that
+    touches another screen; None when there is nothing to put it against."""
+    moving = next((r for r in rects if r["name"] == name), None)
+    others = [r for r in rects if r["name"] != name]
+    if not moving or not others:
+        return None
+    spots = []
+    for o in others:
+        along_x = align(x, moving["w"], o["x"], o["w"], snap)
+        along_y = align(y, moving["h"], o["y"], o["h"], snap)
+        for spot in ((o["x"] - moving["w"], along_y), (o["x"] + o["w"], along_y),
+                     (along_x, o["y"] - moving["h"]), (along_x, o["y"] + o["h"])):
+            placed = dict(moving, x=spot[0], y=spot[1])
+            if not any(overlap(placed, r) for r in others):
+                spots.append(((spot[0] - x) ** 2 + (spot[1] - y) ** 2, placed))
+    if not spots:
+        return None
+    best = min(spots, key=lambda s: s[0])[1]
+    return normal([best if r["name"] == name else r for r in rects])
+
+
+def beside(rects, name, side):
+    """`name` on one side of all the others, centered."""
+    moving = next((r for r in rects if r["name"] == name), None)
+    others = [r for r in rects if r["name"] != name]
+    if not moving or not others:
+        return None
+    left, top = min(r["x"] for r in others), min(r["y"] for r in others)
+    right, bottom = max(r["x"] + r["w"] for r in others), max(r["y"] + r["h"] for r in others)
+    x, y = (left + right - moving["w"]) / 2, (top + bottom - moving["h"]) / 2
+    x, y = {"left": (left - moving["w"], y), "right": (right, y),
+            "above": (x, top - moving["h"]), "below": (x, bottom)}[side]
+    return dropped(rects, name, x, y)
+
+
+def normal(rects):
+    """Starting at 0x0: negative positions upset X11 apps."""
+    x, y = min(r["x"] for r in rects), min(r["y"] for r in rects)
+    return [dict(r, x=int(r["x"] - x), y=int(r["y"] - y)) for r in rects]
+
+
+def arrange(rects):
+    run("omarchy-hyprland-monitor-layout", *[f"{r['name']}={r['x']}x{r['y']}" for r in rects])
+
+
+def set_key(shown, known):
+    return " | ".join(sorted(identity(m, known) for m in shown))
+
+
+def remember(rects, shown):
+    known = identities()
+    names = {m["name"]: identity(m, known) for m in shown}
+    layouts = read_json(LAYOUTS, {})
+    layouts[set_key(shown, known)] = {names[r["name"]]: [r["x"], r["y"]] for r in rects}
+    write(LAYOUTS, json.dumps(layouts, indent=1, ensure_ascii=False))
+
+
+def move(work_out):
+    shown = [m for m in screens() if showing(m)]
+    rects = work_out([rect(m) for m in shown])
+    if not rects:
+        fail("il faut deux écrans allumés pour les disposer.")
+    arrange(rects)
+    remember(rects, shown)
+
+
+def apply():
+    """The connected screens as they were last arranged together. A set never
+    arranged stays as Omarchy put it, unless screens lie on each other."""
+    shown = [m for m in screens() if showing(m)]
+    if len(shown) < 2:
+        return
+    known = identities()
+    now = [rect(m) for m in shown]
+    saved = read_json(LAYOUTS, {}).get(set_key(shown, known))
+    if saved:
+        wanted = [dict(r, x=saved[identity(m, known)][0], y=saved[identity(m, known)][1])
+                  for r, m in zip(now, shown)]
+    else:
+        wanted = now
+    # A scale or mode changed since can leave a gap or an overlap: put each
+    # screen back against the ones already placed, the laptop first
+    order = sorted(range(len(shown)), key=lambda i: (not built_in(shown[i]), shown[i]["id"]))
+    placed = [wanted[order[0]]]
+    for i in order[1:]:
+        r = wanted[i]
+        if saved or any(overlap(r, p) for p in placed):
+            fitted = dropped(placed + [r], r["name"], r["x"], r["y"], 0) if saved \
+                else beside(placed + [r], r["name"], "right")
+            placed = fitted or placed + [r]
+        else:
+            placed.append(r)
+    placed = normal(placed) if saved or placed != [wanted[i] for i in order] else placed
+    before = {r["name"]: (r["x"], r["y"]) for r in now}
+    if any(before[r["name"]] != (r["x"], r["y"]) for r in placed):
+        arrange(placed)
+
+
+# --- Modes --------------------------------------------------------------------
+
+def mode_now(found):
+    laptop = [m for m in found if built_in(m)]
+    outside = [m for m in found if not built_in(m)]
+    if any(mirrors(m) for m in found):
+        return "mirror"
+    if outside and all(m.get("disabled") for m in outside):
+        return "laptop"
+    if laptop and all(m.get("disabled") for m in laptop):
+        return "external"
+    return "extend"
+
+
+def reload():
+    run("omarchy-restart-hyprctl")
+
+
+def externals_back():
+    """End "laptop only"."""
+    if not LAPTOP_ONLY.exists():
+        return
+    LAPTOP_ONLY.unlink()
+    # The rule in force outlives its line in the config: say it is over
+    for m in screens():
+        if not built_in(m) and m.get("disabled"):
+            run("hyprctl", "eval", f'hl.monitor({{ output = "{m["name"]}", disabled = false }})')
+    reload()
+    wait_for(lambda: any(not built_in(m) and not m.get("disabled") for m in screens()))
+
+
+def set_mode(mode):
+    if mode not in MODES:
+        sys.exit(f"dotfiles-screens : mode inconnu « {mode} » ({', '.join(MODES)})")
+    found = screens()
+    laptop = next((m for m in found if built_in(m)), None)
+    outside = [m for m in found if not built_in(m)]
+    if not laptop:
+        fail("ces modes demandent l'écran d'un portable.")
+    if not outside:
+        fail("aucun écran externe branché.")
+    if mode_now(found) == mode:
+        return
+
+    if mode == "laptop":
+        if run("omarchy-hw-laptop-closed").returncode == 0:
+            fail("le portable est fermé : ouvre-le d'abord.")
+        run("omarchy-hyprland-monitor-internal-mirror", "off")
+        run("omarchy-hyprland-monitor-internal", "on")
+        # Never turn the others off before the laptop's own screen is back
+        if not wait_for(lambda: any(built_in(m) and showing(m) for m in screens())):
+            fail("l'écran du portable ne s'est pas rallumé : rien d'autre n'est éteint.")
+        # For this session only: after a restart, a black screen would be a puzzle
+        lines = "".join(f'  hl.monitor({{ output = "{m["name"]}", disabled = true }})\n' for m in outside)
+        session = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
+        write(LAPTOP_ONLY, "-- dotfiles-screens: laptop only, until the end of this session\n"
+              f'if os.getenv("HYPRLAND_INSTANCE_SIGNATURE") == {json.dumps(session)} then\n{lines}end\n')
+        reload()
+        return
+
+    externals_back()
+    if mode == "mirror":
+        run("omarchy-hyprland-monitor-internal-mirror", "on")
+        return
+    if MIRROR.exists():
+        run("omarchy-hyprland-monitor-internal-mirror", "off")
+        wait_for(lambda: not any(mirrors(m) for m in screens()))
+    if mode == "external":
+        run("omarchy-hyprland-monitor-internal", "off")
+    else:
+        run("omarchy-hyprland-monitor-internal", "on")
+        wait_for(lambda: all(showing(m) for m in screens()))
+        apply()
+
+
+# --- Presenting ---------------------------------------------------------------
+
+def silenced():
+    return run("omarchy-shell", "notifications", "isDnd").stdout.strip() in ("on", "true")
+
+
+def presenting():
+    return PRESENTING.exists()
+
+
+def present(on, quiet=False):
+    """What it turned on itself is all it turns off again."""
+    if on == presenting():
+        return
+    if on:
+        changed = {"silence": not silenced(), "awake": not AWAKE.exists()}
+        if not quiet:
+            notify("Mode présentation", "Notifications coupées, ni veille ni verrouillage.")
+            time.sleep(0.3)   # shown before they are silenced
+        write(PRESENTING, json.dumps(changed))
+        if changed["silence"]:
+            run("omarchy-toggle-notification-silencing")
+        if changed["awake"]:
+            run("omarchy-toggle-idle", "stay-awake")
+        return
+    changed = read_json(PRESENTING, {})
+    PRESENTING.unlink(missing_ok=True)
+    if changed.get("silence") and silenced():
+        run("omarchy-toggle-notification-silencing")
+    if changed.get("awake"):
+        run("omarchy-toggle-idle", "allow-idle")
+    if not quiet:
+        notify("Présentation terminée", "Notifications et veille comme avant.")
+
+
+def share_target():
+    """(chosen identity, its connector while that screen can be shared)"""
+    try:
+        chosen = SHARE.read_text().strip()
+    except OSError:
+        return "", ""
+    known = identities()
+    return chosen, next((m["name"] for m in screens() if showing(m) and identity(m, known) == chosen), "")
+
+
+def set_share(name):
+    if name == "ask":
+        SHARE.unlink(missing_ok=True)
+        return
+    m = next((m for m in screens() if m["name"] == name), None)
+    if not m:
+        fail(f"pas d'écran « {name} ».")
+    write(SHARE, identity(m, identities()) + "\n")
+
+
+def picker(args):
+    """What the portal runs when an app asks to share the screen. The chosen
+    screen answers only while presenting; otherwise the usual picker does."""
+    if presenting():
+        _, name = share_target()
+        if name:
+            print(f"[SELECTION]/screen:{name}", flush=True)
+            return
+    for real in ("hyprland-preview-share-picker", "hyprland-share-picker"):
+        try:
+            os.execvp(real, [real, *args])
+        except OSError:
+            continue
+    sys.exit(1)
+
+
+# --- For the dashboard and the menu -------------------------------------------
+
+def state():
+    found, known = screens(), identities()
+    outside = [m for m in found if not built_in(m)]
+    if not outside:
+        LAPTOP_ONLY.unlink(missing_ok=True)   # unplugged: the next screen starts on
+    chosen, name = share_target()
+    return {
+        "mode": mode_now(found) if outside else "",
+        "modes": bool(outside) and any(built_in(m) for m in found),
+        "presenting": presenting(),
+        "share": name,
+        "screens": [dict(rect(m), title=title(m), on=showing(m), builtIn=built_in(m),
+                         resolution=f"{m['width']}×{m['height']}", focused=bool(m.get("focused")))
+                    for m in found if m["scale"]],
+    }
+
+
+def menu():
+    now = state()
+    options = {}
+    if now["modes"]:
+        for mode, (icon, name) in MODES.items():
+            options[name + (" (actuel)" if mode == now["mode"] else "")] = (icon, lambda m=mode: set_mode(m))
+    options["Arrêter la présentation" if now["presenting"] else "Mode présentation"] = \
+        ("\U000f0428", lambda: present(not now["presenting"]))
+    picked = run("omarchy-menu-select", "Écrans", *[f"{icon}\t{name}" for name, (icon, _) in options.items()],
+                 timeout=None).stdout.strip()
+    if picked in options:
+        options[picked][1]()
+
+
+def main():
+    command, *args = sys.argv[1:] or ["state"]
+    if command == "state":
+        print(json.dumps(state(), ensure_ascii=False))
+    elif command == "menu":
+        menu()
+    elif command == "mode" and len(args) == 1:
+        set_mode(args[0])
+    elif command == "place" and len(args) == 2 and args[1] in ("left", "right", "above", "below"):
+        move(lambda rects: beside(rects, args[0], args[1]))
+    elif command == "drop" and len(args) == 3:
+        move(lambda rects: dropped(rects, args[0], float(args[1]), float(args[2])))
+    elif command == "present":
+        wanted = args[0] if args else "toggle"
+        present(not presenting() if wanted == "toggle" else wanted == "on")
+    elif command == "share" and len(args) == 1:
+        set_share(args[0])
+    elif command == "apply":
+        apply()
+    elif command == "login":
+        apply()
+        wait_for(lambda: run("omarchy-shell", "notifications", "isDnd").returncode == 0, 30)
+        present(False, quiet=True)
+    elif command == "picker":
+        picker(args)
+    else:
+        print(__doc__.strip())
+        sys.exit(0 if command in ("help", "-h", "--help") else 1)
+
+
+if __name__ == "__main__":
+    main()

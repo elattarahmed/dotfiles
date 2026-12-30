@@ -31,6 +31,12 @@ On a workspace with the scrolling layout (pages, see scrolling_columns.lua) the
 pages come back in their order, with the windows that shared one side by side
 and the half pages half.
 
+With several screens, each one has its own workspaces (Omarchy: 1-10 on the
+laptop, 11-20 on the next one…, by make, model and serial). A window saved on a
+screen that is there again goes back to it. When it isn't, its workspaces come
+after the last one in use on the screen that is, and go back to theirs when it
+is plugged in, through Omarchy's own handling of an unplugged screen.
+
 Everything a reopening does goes to ~/.local/state/dotfiles/session.log: each
 window started, opened and placed, or why it wasn't, then a check of where the
 windows really are. The notification at the end names what is missing.
@@ -60,6 +66,11 @@ SURFACES = RUNTIME / "surfaces"
 QUEUE = RUNTIME / "queue"
 LOG = STATE.with_name("session.log")
 LOG_MAX = 300_000    # bytes; the previous file is kept as session.log.1
+# Omarchy's monitor-workspaces.lua: which ten workspaces each screen owns, and
+# the ones waiting on another screen for theirs to come back
+BLOCKS = STATE.parent.with_name("omarchy") / "monitors" / "workspaces"
+MERGED = BLOCKS.with_name("workspaces-merged")
+SLOTS = 10
 SKIP_NEXT = STATE.with_name("session.skip-next")   # `clear`: don't reopen at next login
 
 GHOSTTY = "com.mitchellh.ghostty"
@@ -326,6 +337,48 @@ def strip_axis():
     return 1 if (hyprctl_json_option("scrolling:direction") or "right") in ("down", "up") else 0
 
 
+def own_workspaces():
+    """{workspace here: its number on its own, unplugged screen}"""
+    found = {}
+    try:
+        for line in MERGED.read_text().splitlines():
+            parts = line.split("\t")
+            if len(parts) == 3:
+                found[parts[0]] = parts[1]
+    except OSError:
+        pass
+    return found
+
+
+def screen_of(ws):
+    """(connector, name) of the screen that owns a workspace: the connector is
+    "" while it is unplugged, both are when no screen is known to own it."""
+    if not ws.isdigit() or int(ws) < 1:
+        return "", ""
+    try:
+        for line in BLOCKS.read_text().splitlines():
+            parts = line.split("\t")
+            if len(parts) == 3 and parts[0] == str((int(ws) - 1) // SLOTS):
+                connected = {m["name"] for m in (hyprctl_json("monitors") or [])}
+                return (parts[1] if parts[1] in connected else ""), parts[2]
+    except OSError:
+        pass
+    return "", ""
+
+
+def send_home(ws):
+    """A workspace made by moving a window there starts on the focused screen:
+    put it on the one it belongs to."""
+    home, _ = screen_of(ws)
+    if not home:
+        return
+    def where():
+        return next((w["monitor"] for w in (hyprctl_json("workspaces") or []) if w["name"] == ws), None)
+    if wait_until(where) and where() != home:
+        dispatch(f"hl.dsp.workspace.move({{ workspace = {lua_string(ws)}, monitor = {lua_string(home)} }})")
+        wait_until(lambda: where() == home)
+
+
 def share(window, axis, monitors):
     """The part of its screen a window takes along the strip, snapped to the
     usual page sizes."""
@@ -345,6 +398,9 @@ def snapshot():
     layouts = {w["name"]: w.get("tiledLayout", "") for w in (hyprctl_json("workspaces") or [])}
     axis = strip_axis()
     tabs = ghostty_tabs()
+    own = own_workspaces()
+    layouts.update({own[name]: layout for name, layout in list(layouts.items()) if name in own})
+    corners = {m["id"]: (m["x"], m["y"]) for m in monitors}
     windows = []
     for c in clients:
         if not c.get("mapped") or c.get("hidden") or skipped(c, skip):
@@ -355,6 +411,10 @@ def snapshot():
             "at": c.get("at"), "size": c.get("size"), "fullscreen": c.get("fullscreen", 0),
             "pinned": c.get("pinned", False), "pid": c["pid"],
         }
+        window["workspace"] = own.get(window["workspace"], window["workspace"])
+        if window["at"] and c.get("monitor") in corners:
+            # From the corner of its screen, which can be elsewhere next time
+            window["at"] = [a - b for a, b in zip(window["at"], corners[c["monitor"]])]
         if layouts.get(window["workspace"]) == "scrolling" and not window["floating"]:
             window["share"] = round(share(c, axis, monitors), 3)
         if c["class"] == GHOSTTY:
@@ -373,7 +433,7 @@ def snapshot():
         return (0 if ws.lstrip("-").isdigit() else 1, int(ws) if ws.lstrip("-").isdigit() else 0, ws,
                 at[along], at[1 - along])
     windows.sort(key=order)
-    return {"version": 2, "axis": axis, "layouts": layouts, "instance": os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", ""),
+    return {"version": 3, "axis": axis, "layouts": layouts, "instance": os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", ""),
             "saved": time.strftime("%Y-%m-%d %H:%M:%S"), "windows": windows}
 
 
@@ -450,6 +510,7 @@ class Restorer:
     def __init__(self, snap, login):
         self.snap, self.login = snap, login
         self.lock = threading.RLock()
+        self.homing = threading.Lock()   # one workspace sent to its screen at a time
         self.waiting = []        # saved app windows still waiting for theirs
         self.placed = {}         # address -> saved window, once placed
         self.placed_at = {}      # address -> when
@@ -467,6 +528,8 @@ class Restorer:
     def place(self, address, window):
         target = f'window = "address:{address}"'
         dispatch(f"hl.dsp.window.move({{ workspace = {lua_string(window['workspace'])}, follow = false, {target} }})")
+        with self.homing:
+            send_home(window["workspace"])
         floating = bool(window.get("floating"))
         dispatch(f'hl.dsp.window.float({{ action = "{"on" if floating else "off"}", {target} }})')
         self.place_geometry(address, window)
@@ -486,6 +549,16 @@ class Restorer:
         target = f'window = "address:{address}"'
         w, h = window["size"]
         x, y = window["at"]
+        if self.snap.get("version", 2) >= 3:
+            client = next((c for c in (hyprctl_json("clients") or []) if c["address"] == address), {})
+            m = next((m for m in (hyprctl_json("monitors") or []) if m["id"] == client.get("monitor")), None)
+            if m:
+                # On a smaller screen than its own, it still has to be in sight
+                room = (m["width"] / m["scale"], m["height"] / m["scale"])
+                if m.get("transform", 0) % 2:
+                    room = room[::-1]
+                x = m["x"] + max(0, min(x, round(room[0]) - min(w, 200)))
+                y = m["y"] + max(0, min(y, round(room[1]) - min(h, 100)))
         dispatch(f"hl.dsp.window.resize({{ x = {w}, y = {h}, {target} }})")
         dispatch(f"hl.dsp.window.move({{ x = {x}, y = {y}, {target} }})")
 
@@ -689,10 +762,13 @@ class Restorer:
                     dispatch(f'hl.dsp.window.move({{ workspace = {lua_string(target)}, follow = false, window = "address:{address}" }})')
                     wait_until(lambda: window_is_on(address, target))
                     time.sleep(0.05)
+            with self.homing:
+                send_home(ws)
         if shared or sized:
             # These only act on the focused window: look away, then come back
             before = hyprctl_json("activewindow") or {}
             screen = hyprctl_json("activeworkspace") or {}
+            shown = {m["name"]: m["activeWorkspace"]["name"] for m in (hyprctl_json("monitors") or [])}
             for page in shared:
                 if len(page) > 2:
                     log(f"  ! bureau {ws} : {len(page)} fenêtres partageaient une page, remises une par page")
@@ -708,6 +784,11 @@ class Restorer:
                 focus_window(w["_address"])
                 dispatch(f'hl.dsp.layout("colresize {w["share"]}")')
                 time.sleep(0.15)
+            # Each screen back on the workspace it showed, the focused one last
+            for m in hyprctl_json("monitors") or []:
+                was = shown.get(m["name"])
+                if was and was != m["activeWorkspace"]["name"] and was != screen.get("name"):
+                    dispatch(f"hl.dsp.focus({{ workspace = {lua_string(was)} }})")
             if screen.get("name"):
                 dispatch(f"hl.dsp.focus({{ workspace = {lua_string(screen['name'])} }})")
             if before.get("address"):
@@ -767,6 +848,25 @@ class Restorer:
                 log(f"  ✗ {label(window)} : s'est arrêtée avec le code {proc.returncode}")
         return ok, missing
 
+    def settle_guests(self):
+        """Workspaces whose screen isn't here: Omarchy puts them after the last
+        one in use, and back on their screen when it is plugged in."""
+        with self.lock:
+            saved = {w["workspace"] for w in self.placed.values()}
+        away = {ws: screen_of(ws)[1] for ws in saved if screen_of(ws)[1] and not screen_of(ws)[0]}
+        if not away:
+            return
+        subprocess.run(["hyprctl", "eval", "if o.workspaces and o.workspaces.reconcile then o.workspaces.reconcile() end"],
+                       capture_output=True, timeout=5)
+        wait_until(lambda: set(away) <= set(own_workspaces().values()))
+        now = {theirs: here for here, theirs in own_workspaces().items()}
+        for ws, screen in sorted(away.items(), key=lambda item: int(item[0])):
+            if ws in now:
+                log(f"  · écran « {screen} » absent : son bureau {(int(ws) - 1) % SLOTS + 1} est ici le "
+                    f"{(int(now[ws]) - 1) % SLOTS + 1}, il y retournera au branchement")
+            else:
+                log(f"  ! écran « {screen} » absent : son bureau {ws} garde son numéro")
+
     def run(self):
         threading.Thread(target=self.listen, daemon=True).start()
         time.sleep(0.2)
@@ -783,6 +883,7 @@ class Restorer:
             time.sleep(0.5)
         self.arrange_ready(force=True)
         ok, missing = self.check()
+        self.settle_guests()
         total = len(self.snap["windows"])
         log(f"terminé en {self.since()} : {ok}/{total} fenêtre(s) à leur place"
             + (f" · à vérifier : {', '.join(missing)}" if missing else ""))
@@ -862,7 +963,9 @@ def show():
         return
     print(f"Session du {snap.get('saved')} : {len(snap['windows'])} fenêtre(s)")
     for w in snap["windows"]:
-        where = f"bureau {w['workspace']}" + (" · flottante" if w.get("floating") else "")
+        _, screen = screen_of(w["workspace"])
+        slot = (int(w["workspace"]) - 1) % SLOTS + 1 if screen else w["workspace"]
+        where = f"bureau {slot}" + (f" de {screen}" if screen and w["workspace"] != str(slot) else "") + (" · flottante" if w.get("floating") else "")
         if "tabs" in w:
             print(f"  Ghostty ({where}) : {len(w['tabs'])} onglet(s)")
             for t in w["tabs"]:

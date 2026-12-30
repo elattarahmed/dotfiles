@@ -71,6 +71,7 @@ ITEMS=(
   "asm|off|Assembleur x86-64 · NASM, gdb + pwndbg, binutils, strace/ltrace (roadmap ESGI)"
   "git-ssh|off|Plusieurs comptes GitHub · une clé SSH et un alias github-<compte> chacun"
   "ssh-server|off|Serveur SSH · connexion depuis un autre ordinateur du réseau local seulement"
+  "screens|on|Plusieurs écrans · Super+P (portable seul · externe seul · étendre · dupliquer) · disposition retenue pour chaque lieu · mode présentation · onglet Écrans du tableau de bord"
   "display-scale|on|Échelle de l'écran (demande la valeur)"
   "power-profile|on|Batterie · profil d'énergie équilibré (balanced) au lieu de performance"
   "builtin-mic|off|Framework 13 AMD · le vrai micro intégré par défaut (pas le micro fantôme · ni la prise jack vide · ni les AirPods) · enregistrement d'écran compris"
@@ -80,7 +81,7 @@ ITEMS=(
 )
 
 # Modules in the order they run. Each one reads `selected <id>` for its items.
-MODULES=(git-ssh theme browser zsh ghostty hyprland scrolling-layout power-profile adaptive-refresh touchpad-reset zoom-guard screensaver idle builtin-mic session plymouth sudo-notify sudo-prompt omarchy-plugins interstellar-bar airpods whichport input-method lockscreen-layout lockscreen-info neovim rust asm apps ssh-server display control-center guide)
+MODULES=(git-ssh theme browser zsh ghostty hyprland scrolling-layout power-profile adaptive-refresh touchpad-reset zoom-guard screensaver idle builtin-mic session plymouth sudo-notify sudo-prompt omarchy-plugins interstellar-bar airpods whichport input-method lockscreen-layout lockscreen-info neovim rust asm apps ssh-server display screens control-center guide)
 
 # Modules that run even when only some items are asked for (cheap, and they
 # keep the guide in step with the repo)

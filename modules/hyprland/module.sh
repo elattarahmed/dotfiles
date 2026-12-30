@@ -22,6 +22,7 @@ HYPR_FEATURES=(
   "workspace-animation|workspace_animation|Slide between workspaces"
   "rounded-corners|rounded_corners|Slightly rounded corners (8 px), followed by the Omarchy shell"
   "no-middle-paste|no_middle_paste|3-finger click/tap never pastes, whatever keys are held"
+  "screens|screens|SUPER + P: what the screens show; each set of screens takes back its arrangement when plugged in"
   "whichport|whichport_window|whichport opens as a floating window"
   "screensaver|screensaver_workspace|Screensaver on a normal workspace: Omarchy's special one made Hyprland redraw the desktop under it every frame"
 )

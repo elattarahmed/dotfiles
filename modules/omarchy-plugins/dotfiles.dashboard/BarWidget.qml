@@ -9,7 +9,9 @@ import qs.Ui
 // runs), and a dashboard that drops from it.
 //   hover   the dashboard opens (stays while the mouse is on it)
 //   click   it stays open until a click elsewhere
-// Two tabs: Aperçu (clock, calendar, weather, world clocks, pomodoro) and
+// Tabs: Aperçu (clock, calendar, weather, world clocks, pomodoro), Raccourcis
+// (modes, capture, system), Écrans (several screens: what they show, how they
+// are arranged, presenting; only with the dotfiles-screens command) and
 // Performances (CPU, memory, temperature, battery, disk, network, each with
 // its history). Weather and performance data are fetched only while the
 // dashboard is open (weather also at most every 20 min), so it costs nothing
@@ -242,6 +244,7 @@ BarWidget {
       "[ -e \"$HOME/.local/state/omarchy/toggles/hypr/touchpad-disabled-name\" ] && echo touchpad=off || echo touchpad=on;" +
       "echo \"dnd=$(omarchy-shell notifications isDnd 2>/dev/null)\";" +
       "echo \"night=$(omarchy-toggle-nightlight --status 2>/dev/null | jq -r .enabled)\";" +
+      "[ -f \"$HOME/.local/state/dotfiles/presentation.json\" ] && echo present=on || echo present=off;" +
       "[ -f \"$HOME/.local/state/omarchy/indicators/stay-awake\" ] && echo awake=on || echo awake=off;" +
       "echo \"sudo=$(systemctl list-timers --all --output=json 'omarchy-nopasswd-expire-*' 2>/dev/null | jq -r 'map(.next) | max // empty')\""]
     stdout: StdioCollector {
@@ -253,6 +256,7 @@ BarWidget {
         root.apply("dnd", v.dnd === "on")
         root.apply("nightlight", v.night === "true")
         root.apply("stayAwake", v.awake === "on")
+        root.apply("presenting", v.present === "on")
         // systemd gives microseconds
         var us = Number(v.sudo)
         root.sudoUntil = isFinite(us) && us > 0 ? us / 1000 : 0
@@ -281,7 +285,36 @@ BarWidget {
   Timer { interval: root.dashOpen ? 2000 : 10000; repeat: true; running: true; triggeredOnStart: true; onTriggered: root.refreshToggles() }
   readonly property string activeMarks:
       (recording ? " \u{f0ec2}" : "") + (sudoOpen ? " \u{f0bc4}" : "") + (stayAwake ? " \u{f0176}" : "")
-    + (dnd ? " \u{f009b}" : "") + (nightlight ? " \u{f050e}" : "") + (remote ? " \u{f08b9}" : "")
+    + (presenting ? " \u{f0428}" : "") + (dnd ? " \u{f009b}" : "") + (nightlight ? " \u{f050e}" : "") + (remote ? " \u{f08b9}" : "")
+
+  // ---- Screens --------------------------------------------------------------
+  // Everything goes through dotfiles-screens; null while it isn't installed
+  property var screens: null
+  property string screensText: ""
+  property bool screenDragging: false
+  property bool presenting: false
+  readonly property var shownScreens: screens ? screens.screens.filter(function(s) { return s.on }) : []
+  function readScreens() { if (!screensProc.running && !screenDragging) screensProc.running = true }
+  function runScreens(args) {
+    if (screenAction.running) return
+    screenAction.command = ["dotfiles-screens"].concat(args)
+    screenAction.running = true
+  }
+  Process {
+    id: screensProc
+    command: ["sh", "-c", "command -v dotfiles-screens >/dev/null && exec dotfiles-screens state"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        // Same answer, same objects: the map isn't rebuilt under the mouse
+        if (text === root.screensText || root.screenDragging) return
+        root.screensText = text
+        try { root.screens = JSON.parse(text); root.apply("presenting", root.screens.presenting) }
+        catch (e) { root.screens = null; if (root.tab === "screens") root.tab = "overview" }
+      }
+    }
+  }
+  Process { id: screenAction; onExited: { root.screensText = ""; root.readScreens(); root.refreshToggles() } }
+  Timer { interval: 2000; repeat: true; running: root.dashOpen; triggeredOnStart: true; onTriggered: root.readScreens() }
 
   // ---- Bar label ------------------------------------------------------------
   implicitWidth: button.implicitWidth
@@ -567,6 +600,11 @@ BarWidget {
         Button {
           text: "\u{f140b}  Raccourcis"; foreground: root.fg; selected: root.tab === "shortcuts"
           onClicked: { root.tab = "shortcuts"; root.refreshToggles() }
+        }
+        Button {
+          visible: root.screens !== null
+          text: "\u{f0379}  Écrans"; foreground: root.fg; selected: root.tab === "screens"
+          onClicked: { root.tab = "screens"; root.readScreens() }
         }
         Button {
           text: "\u{f04c5}  Performances"; foreground: root.fg; selected: root.tab === "perf"
@@ -956,6 +994,146 @@ BarWidget {
           ShortcutTile {
             visible: root.remote
             icon: "\u{f08b9}"; on: true; danger: true; title: "Session à distance en cours"
+          }
+        }
+      }
+
+      // ===== Écrans =====
+      Column {
+        visible: root.tab === "screens"
+        width: parent.width
+        spacing: Style.space(10)
+
+        Caption { text: "AFFICHAGE" }
+        Text {
+          visible: root.screens !== null && !root.screens.modes
+          textFormat: Text.PlainText
+          text: "Aucun écran externe branché."
+          color: root.soft
+          font.family: root.font
+          font.pixelSize: Style.font.body
+        }
+        Row {
+          visible: root.screens !== null && root.screens.modes
+          spacing: Style.space(6)
+          Repeater {
+            model: [
+              { mode: "laptop", icon: "\u{f0322}", name: "Portable seul" },
+              { mode: "external", icon: "\u{f0379}", name: "Externe seul" },
+              { mode: "extend", icon: "\u{f037a}", name: "Étendre" },
+              { mode: "mirror", icon: "\u{f0191}", name: "Dupliquer" }]
+            Button {
+              required property var modelData
+              text: modelData.icon + "  " + modelData.name
+              foreground: root.fg
+              selected: root.screens !== null && root.screens.mode === modelData.mode
+              onClicked: root.runScreens(["mode", modelData.mode])
+            }
+          }
+        }
+
+        Caption { visible: root.shownScreens.length > 1; text: "DISPOSITION · glisse un écran là où il se trouve" }
+        Tile {
+          id: map
+          visible: root.shownScreens.length > 1
+          width: parent.width
+          height: Style.space(230)
+          clip: true
+          readonly property var bounds: {
+            var b = { x: Infinity, y: Infinity, r: -Infinity, b: -Infinity }
+            root.shownScreens.forEach(function(s) {
+              b.x = Math.min(b.x, s.x); b.y = Math.min(b.y, s.y)
+              b.r = Math.max(b.r, s.x + s.w); b.b = Math.max(b.b, s.y + s.h)
+            })
+            return b
+          }
+          // Room around the arrangement to drag a screen past its edges
+          readonly property real ratio: Math.min(width * 0.6 / Math.max(1, bounds.r - bounds.x), height * 0.6 / Math.max(1, bounds.b - bounds.y))
+          readonly property real originX: (width - (bounds.r - bounds.x) * ratio) / 2
+          readonly property real originY: (height - (bounds.b - bounds.y) * ratio) / 2
+          Repeater {
+            model: root.shownScreens
+            Rectangle {
+              id: box
+              required property var modelData
+              readonly property real homeX: map.originX + (modelData.x - map.bounds.x) * map.ratio
+              readonly property real homeY: map.originY + (modelData.y - map.bounds.y) * map.ratio
+              x: homeX
+              y: homeY
+              z: boxMouse.drag.active ? 1 : 0
+              width: modelData.w * map.ratio
+              height: modelData.h * map.ratio
+              radius: Style.cornerRadius
+              color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, boxMouse.containsMouse || boxMouse.drag.active ? 0.38 : 0.2)
+              border.width: 1
+              border.color: root.accent
+              Column {
+                anchors.centerIn: parent
+                width: parent.width - Style.space(8)
+                Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: box.modelData.title; font.bold: true }
+                Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: box.modelData.resolution; opacity: 0.6; font.pixelSize: Style.font.caption }
+              }
+              MouseArea {
+                id: boxMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                drag.target: box
+                drag.minimumX: 0; drag.maximumX: map.width - box.width
+                drag.minimumY: 0; drag.maximumY: map.height - box.height
+                function home() {
+                  box.x = Qt.binding(function() { return box.homeX })
+                  box.y = Qt.binding(function() { return box.homeY })
+                }
+                onPressed: root.screenDragging = true
+                onReleased: {
+                  root.screenDragging = false
+                  // The spot is worked out by dotfiles-screens (edges line up)
+                  if (Math.abs(box.x - box.homeX) + Math.abs(box.y - box.homeY) > 4)
+                    root.runScreens(["drop", box.modelData.name,
+                      String(Math.round(map.bounds.x + (box.x - map.originX) / map.ratio)),
+                      String(Math.round(map.bounds.y + (box.y - map.originY) / map.ratio))])
+                  home()
+                }
+                onCanceled: { root.screenDragging = false; home() }
+              }
+            }
+          }
+        }
+
+        Caption { text: "PRÉSENTATION" }
+        Row {
+          spacing: Style.space(12)
+          ShortcutTile {
+            icon: "\u{f0428}"; on: root.presenting
+            title: root.presenting ? "Arrêter la présentation" : "Mode présentation"
+            onActivated: { root.hold("presenting", !root.presenting, 2500); root.runScreens(["present", root.presenting ? "on" : "off"]) }
+          }
+          Column {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Style.space(6)
+            Label {
+              text: root.presenting ? "En cours : ni notifications, ni veille, ni verrouillage" : "Coupe les notifications, la veille et le verrouillage"
+              opacity: 0.75
+            }
+            Row {
+              spacing: Style.space(6)
+              Label { anchors.verticalCenter: parent.verticalCenter; text: "Partager en présentation :"; opacity: 0.75 }
+              Button {
+                text: "Demander"; foreground: root.fg
+                selected: root.screens !== null && root.screens.share === ""
+                onClicked: root.runScreens(["share", "ask"])
+              }
+              Repeater {
+                model: root.shownScreens
+                Button {
+                  required property var modelData
+                  text: modelData.title; foreground: root.fg
+                  selected: root.screens !== null && root.screens.share === modelData.name
+                  onClicked: root.runScreens(["share", modelData.name])
+                }
+              }
+            }
           }
         }
       }
